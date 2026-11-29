@@ -362,7 +362,7 @@
     ];
 
     const ISLAND_CONFIGS = [
-      { id: 'portal', stage: '入學入口', name: '登島傳送門', subtitle: '招生重要日程與入學攻略時程', icon: '🌀', pos: { x: -5, y: 0, z: -24 }, radius: 4.5, restricted: false },
+      { id: 'portal', stage: '入學入口', name: '成為島員', subtitle: '佛光大學應用經濟學系招生資訊與入學指南', icon: '🌀', pos: { x: -5, y: 0, z: -24 }, radius: 4.5, restricted: false },
       { id: 'village', stage: '第一站', name: '冒險新手村', subtitle: '學長姐交換、學習、活動與職場體驗分享', icon: '🏡', pos: { x: 16, y: 0, z: -13 }, radius: 5.8, restricted: false },
       { id: 'camp', stage: '第二站', name: '揪團練功', subtitle: '證照準備讀書會、歷屆筆記資源、共學組隊資訊：一群人走得更遠。', icon: '⛺', pos: { x: 20, y: 0, z: 12 }, radius: 5.1, restricted: false },
       { id: 'peaks', stage: '第三站', name: '百岳修煉島', subtitle: '最新登記通過名單與獨立版修煉島入口', icon: '🏔️', pos: { x: -3, y: 0, z: 24 }, radius: 6.7, restricted: false },
@@ -381,11 +381,26 @@
       { id: 'milkfish', icon: '🐡', name: '生氣膨脹的河豚氣球', rarity: 'N 搞笑驚喜', kuso: '牠氣噗噗地鼓成一顆圓球瞪著你：「看什麼看，還不快去揪團練功刷題庫！」' }
     ];
 
-    const ADMISSION_TIMELINE = [
-      { id: 't1', title: '繁星推薦報名與校內推薦', date: '3 月中旬', desc: '依高中在校成績百分比與經濟系檢定標準辦理推薦。' },
-      { id: 't2', title: '申請入學第一階段報名與篩選', date: '3 月下旬', desc: '採計學測科目篩選，通過後即可準備第二階段備審。' },
-      { id: 't3', title: '二階審查資料上傳與甄試面談', date: '5 月上旬～中旬', desc: '呈現學習歷程自述、多元表現與對經濟議題的觀察。' },
-      { id: 't4', title: '分發入學志願選填與放榜', date: '7 月下旬～8 月中旬', desc: '歡迎加入佛光大學應用經濟學系，正式登島啟航！' }
+    const ADMISSION_INFO_LINKS = [
+      {
+        title: '加入方式與簡章',
+        badge: '招生簡章與報名指南',
+        desc: '查看佛光大學應用經濟學系各入學管道（繁星、申請、分發、單招）加入方式與最新招生簡章。',
+        url: 'https://clkuo-23501.github.io/fgudae-island/admission.html',
+        btnText: '前往加入方式與簡章 ↗'
+      },
+      {
+        title: '系網（系所介紹）',
+        badge: '應用經濟學系官網',
+        desc: '深入了解本系課程架構、師資陣容、教學設備與學習特色。',
+        url: 'https://economy.fgu.edu.tw/',
+        btnText: '瀏覽系網（系所介紹） ↗'
+      }
+    ];
+
+    const ADMISSION_HIGHLIGHTS = [
+      { icon: '💰', title: '大一免繳學雜費，大二到大四每年加碼補助 2.5 萬', detail: '減輕求學經濟負擔，讓同學安心專注於專業學習與跨領域探索。' },
+      { icon: '🚀', title: '就業對接優勢：金融專業證照輔導、多元職場體驗、財經實務講座', detail: '結合證照衝刺班、企業實習見習與業界專家講座，畢業即具備強大職場競爭力。' }
     ];
 
     const VILLAGE_STORIES = [
@@ -1794,25 +1809,45 @@
           </div>
         `;
       } else if (islandId === 'portal') {
-        const doneCount = Object.values(state.checkedSteps).filter(Boolean).length;
         body.innerHTML = `
-          <div class="bg-[#e4f0f7] border border-[#c8dce8] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed">
-            歡迎來到<strong>【登島傳送門】</strong>！勾選下方入學任務清單，掌握重要時程不漏接（已完成 ${doneCount}/${ADMISSION_TIMELINE.length} 項）。
+          <div class="bg-gradient-to-br from-[#e4f0f7] to-[#eff7f1] border border-[#c8dce8] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed space-y-1.5">
+            <div class="font-black text-sm text-[#20465c]">🌀 歡迎加入【佛光經濟學習島嶼】成為新島員！</div>
+            <p>佛光大學應用經濟學系結合<strong>金融科技、產業經濟與永續發展</strong>，陪伴每位同學從大一探索到考取專業證照、進軍職場。點擊下方官方招生網頁了解最新報名資訊！</p>
           </div>
-          <div class="space-y-2.5">
-            ${ADMISSION_TIMELINE.map(item => `
-              <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-white cursor-pointer hover:border-[#2b7a9b] transition">
-                <input type="checkbox" ${state.checkedSteps[item.id] ? 'checked' : ''} onchange="togglePortalStep('${item.id}')" class="mt-1 w-4 h-4 accent-[#2b7a9b]" />
-                <div class="flex-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-black text-xs text-slate-800">${item.title}</span>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-[#2b7a9b]">${item.date}</span>
-                  </div>
-                  <p class="text-[11px] text-slate-500 mt-1">${item.desc}</p>
+
+          <div class="space-y-3">
+            ${ADMISSION_INFO_LINKS.map((item, idx) => `
+              <div class="p-4 rounded-2xl bg-white border-2 ${idx === 0 ? 'border-[#2b7a9b]/40' : 'border-slate-200'} space-y-2.5 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${idx === 0 ? 'bg-[#e4f0f7] text-[#2b5b78]' : 'bg-[#eff7f1] text-[#285932]'}">
+                    ${escapeHtml(item.badge)}
+                  </span>
                 </div>
-              </label>
+                <h3 class="font-black text-sm text-slate-800 leading-snug">${escapeHtml(item.title)}</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.desc)}</p>
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+                  class="w-full py-2.5 px-4 rounded-xl ${idx === 0 ? 'bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] text-white shadow-sm' : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'} text-xs font-black flex items-center justify-center gap-1.5 transition">
+                  <span>${escapeHtml(item.btnText)}</span>
+                </a>
+              </div>
             `).join('')}
           </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="text-xs font-black text-slate-800">✨ 成為應用經濟系島員的核心亮點</div>
+            <div class="space-y-2">
+              ${ADMISSION_HIGHLIGHTS.map(h => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                  <span class="text-base leading-none mt-0.5">${h.icon}</span>
+                  <div>
+                    <div class="text-xs font-black text-slate-800">${escapeHtml(h.title)}</div>
+                    <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${escapeHtml(h.detail)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
           <button type="button" onclick="focusOnIsland('village')"
             class="w-full py-2.5 rounded-xl bg-[#3d7a47] hover:bg-[#31633a] text-white text-xs font-black transition">
             偷看學長姐面試與學習心得 ➔ 直達冒險新手村
@@ -1846,6 +1881,10 @@
               </div>
             `).join('')}
           </div>
+          <button type="button" onclick="focusOnIsland('portal')"
+            class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] hover:opacity-95 text-white text-xs font-black shadow-sm transition">
+            🌀 心動了嗎？查看加入方式與簡章・成為島員 ➔
+          </button>
         `;
       } else if (islandId === 'camp') {
         const isStudent = state.role === 'student';
