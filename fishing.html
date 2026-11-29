@@ -8,26 +8,33 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #134e4a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif; color: #f8fafc; touch-action: none; }
     #gameCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+
+    /* 頂部導航與提示採垂直流式排版，自動向下推開，絕不重疊遮字 */
     .top-hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 0; right: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 10px; pointer-events: none; transition: opacity 0.25s; }
     .top-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; width: 100%; max-width: 760px; }
-    .pill-group { pointer-events: auto; display: inline-flex; align-items: center; background: rgba(15, 23, 36, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 3px; }
+    .pill-group { pointer-events: auto; display: inline-flex; align-items: center; background: rgba(15, 23, 36, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 3px; }
     .nav-btn { pointer-events: auto; appearance: none; border: none; background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
-    .nav-btn.standalone { background: rgba(15, 23, 36, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.16); padding: 7px 12px; }
+    .nav-btn.standalone { background: rgba(15, 23, 36, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.16); padding: 7px 12px; }
     .nav-btn.active { background: #10b981; color: #fff; }
     .badge-count { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .status-toast { position: fixed; top: 118px; left: 50%; transform: translateX(-50%); z-index: 35; background: rgba(15, 23, 36, 0.82); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.16); padding: 6px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #f1f5f9; pointer-events: none; white-space: nowrap; }
-    .status-toast.bite { background: rgba(220, 38, 38, 0.92); border-color: #fca5a5; color: #fff; font-size: 15px; animation: pulseBite 0.45s infinite alternate; }
-    @keyframes pulseBite { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
+
+    /* 狀態提示膠囊跟隨 top-hud 自然排列，保證不被上方按鈕遮擋 */
+    .status-toast { margin-top: 2px; background: rgba(15, 23, 36, 0.84); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.18); padding: 6px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #f1f5f9; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+    .status-toast.bite { background: rgba(220, 38, 38, 0.94); border-color: #fca5a5; color: #fff; font-size: 15px; animation: pulseBite 0.45s infinite alternate; }
+    @keyframes pulseBite { from { transform: scale(1); } to { transform: scale(1.07); } }
+
     .tension-widget { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(90px, calc(env(safe-area-inset-bottom) + 82px)); width: 102px; height: 102px; z-index: 35; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
     .tension-widget.hidden-showcase { opacity: 0; transform: scale(0.85); }
+
     .catch-card { position: fixed; left: 50%; bottom: max(90px, calc(env(safe-area-inset-bottom) + 82px)); transform: translateX(-50%) translateY(16px); width: min(92vw, 430px); z-index: 50; background: rgba(15, 23, 36, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 18px; padding: 12px 15px; box-shadow: 0 14px 36px rgba(0,0,0,0.55); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
     .catch-card.visible { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+
     @media (min-width: 900px) and (orientation: landscape) {
-      .status-toast { top: 68px; }
       .catch-card { left: auto; right: 32px; top: 50%; bottom: auto; width: 330px; transform: translateY(-50%) translateX(16px); }
       .catch-card.visible { transform: translateY(-50%) translateX(0); }
       .tension-widget { bottom: 24px; left: 24px; width: 120px; height: 120px; }
     }
+
     .catch-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
     .catch-name { font-size: 19px; font-weight: 800; color: #fff; }
     .catch-rarity { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
@@ -38,12 +45,14 @@
     .metric-val { font-size: 15px; font-weight: 800; color: #38bdf8; }
     .catch-desc { font-size: 12px; line-height: 1.4; color: #cbd5e1; }
     .guest-hint { margin-top: 7px; padding: 5px 8px; border-radius: 8px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.32); color: #fbbf24; font-size: 11px; text-align: center; }
+
     .bottom-controls { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; pointer-events: none; }
     .steer-btn { pointer-events: auto; display: none; align-items: center; justify-content: center; height: 52px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(15, 23, 36, 0.88); color: #f8fafc; font-size: 13.5px; font-weight: 700; cursor: pointer; }
     .steer-btn.show { display: inline-flex; }
     .main-action-btn { pointer-events: auto; min-width: 210px; max-width: 290px; height: 54px; padding: 0 26px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 26px rgba(16, 185, 129, 0.45); }
     .main-action-btn.warning { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 10px 26px rgba(245, 158, 11, 0.45); }
     .main-action-btn.danger { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 10px 26px rgba(239, 68, 68, 0.5); }
+
     .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(7, 11, 19, 0.8); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
     .modal-panel { width: min(94vw, 660px); max-height: 82vh; background: #111827; border: 1px solid rgba(255,255,255,0.16); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
@@ -65,7 +74,7 @@
 
   <header class="top-hud" id="topHud">
     <div class="top-row">
-      <a class="nav-btn standalone" href="https://clkuo-23501.github.io/economics-cert/" target="_top">← 返回主島</a>
+      <a class="nav-btn standalone" href="https://clkuo-23501.github.io/fgudae-island/" target="_top">← 返回主島</a>
       <div class="pill-group">
         <button class="nav-btn active" data-spot="stream">山谷溪潭</button>
         <button class="nav-btn" data-spot="coast">岩岸磯釣</button>
@@ -76,9 +85,8 @@
       <button class="nav-btn standalone" id="bindBtn">🎒 <span id="userLabel">訪客（點此綁定學號）</span></button>
       <button class="nav-btn standalone" id="dexBtn">🐟 魚類圖鑑 <span class="badge-count" id="dexCount">0/12</span></button>
     </div>
+    <div class="status-toast" id="statusToast">按住下方按鈕或水面蓄力拋竿</div>
   </header>
-
-  <div class="status-toast" id="statusToast">按住下方按鈕或水面蓄力拋竿</div>
 
   <div class="tension-widget" id="tensionWidget">
     <canvas id="gaugeCanvas" width="240" height="240" style="width:100%;height:100%;"></canvas>
@@ -446,15 +454,49 @@
           ctx.closePath();
           ctx.fill();
 
-          var wfX = W * 0.28, wfW = Math.max(36, W * 0.08);
+          // 左上方兩段式動態流動瀑布
+          var wfX = W * 0.24, wfW = Math.max(40, W * 0.09);
+          var wfTopY = horizonY * 0.14;
+          var wfMidY = horizonY * 0.56;
           var wfGrad = ctx.createLinearGradient(wfX, 0, wfX + wfW, 0);
-          wfGrad.addColorStop(0, 'rgba(226, 232, 240, 0.85)');
-          wfGrad.addColorStop(0.5, '#ffffff');
-          wfGrad.addColorStop(1, 'rgba(203, 213, 225, 0.85)');
+          wfGrad.addColorStop(0, 'rgba(203, 213, 225, 0.78)');
+          wfGrad.addColorStop(0.5, '#f8fafc');
+          wfGrad.addColorStop(1, 'rgba(203, 213, 225, 0.78)');
           ctx.fillStyle = wfGrad;
-          ctx.fillRect(wfX, horizonY * 0.14, wfW * 0.86, horizonY * 0.44);
-          ctx.fillRect(wfX - wfW * 0.08, horizonY * 0.56, wfW * 1.08, horizonY * 0.44);
+          ctx.fillRect(wfX, wfTopY, wfW * 0.86, wfMidY - wfTopY);
+          ctx.fillRect(wfX - wfW * 0.08, wfMidY, wfW * 1.08, horizonY - wfMidY);
 
+          // 瀑布高速向下流動水絲與亮紋
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(wfX - wfW * 0.08, wfTopY, wfW * 1.08, horizonY - wfTopY);
+          ctx.clip();
+          for (var s = 0; s < 14; s++) {
+            var sx = wfX - wfW * 0.04 + ((s * 23) % 100) * 0.01 * (wfW * 1.02);
+            var speed = 150 + (s % 4) * 35;
+            var segLen = 22 + (s % 3) * 14;
+            var sy = wfTopY + ((state.time * speed + s * 41) % (horizonY - wfTopY + segLen)) - segLen;
+            ctx.strokeStyle = (s % 2 === 0) ? 'rgba(255, 255, 255, 0.92)' : 'rgba(186, 230, 253, 0.65)';
+            ctx.lineWidth = (s % 3 === 0) ? 2.5 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx, sy + segLen);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 瀑布中段撞擊平台與底端水潭翻騰白沫水花
+          var splash1 = 3 + Math.sin(state.time * 14) * 1.5;
+          var splash2 = 5 + Math.cos(state.time * 12) * 2;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.beginPath();
+          ctx.ellipse(wfX + wfW * 0.42, wfMidY, wfW * 0.56 + splash1, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(wfX + wfW * 0.46, horizonY + 1, wfW * 0.72 + splash2, 7.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 中央鮮綠灌木
           var bushX = W * 0.5, bushY = horizonY * 0.78;
           var bushColors = ['#15803d', '#16a34a', '#22c55e', '#4ade80'];
           for (var b = 0; b < 16; b++) {
@@ -466,6 +508,7 @@
             ctx.fill();
           }
 
+          // 清澈藍綠色溪潭
           var waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
           waterGrad.addColorStop(0, '#115e59');
           waterGrad.addColorStop(0.45, '#134e4a');
@@ -656,9 +699,9 @@
         if (state.phase !== 'SHOWCASE' || !state.activeFish) return;
         var isPortrait = H > W;
         var centerX = W * 0.5;
-        var gripTopY = isPortrait ? Math.max(115, H * 0.16) : Math.max(85, H * 0.14);
-        var maxAvailableH = isPortrait ? (H * 0.36) : (H * 0.56);
-        var fishLength = Math.min(maxAvailableH, Math.max(150, H * 0.33));
+        var gripTopY = isPortrait ? Math.max(125, H * 0.17) : Math.max(92, H * 0.15);
+        var maxAvailableH = isPortrait ? (H * 0.35) : (H * 0.55);
+        var fishLength = Math.min(maxAvailableH, Math.max(145, H * 0.32));
         var swing = Math.sin(state.time * 2.4) * 0.045;
 
         ctx.save();
