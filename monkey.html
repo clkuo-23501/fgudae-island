@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>叢林猴王：極速爬樹大對決</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 鎖定手機觸控預設行為，避免雙擊縮放、反白或下拉重新整理 */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #06281e;
+      font-family: 'Noto Sans TC', sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .font-fun {
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 熱帶叢林漸層天空與遠景 */
+    .jungle-bg {
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 28%, #bef264 62%, #4ade80 85%, #15803d 100%);
+    }
+
+    /* 動畫特效 */
+    @keyframes spinStars {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.15); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    @keyframes monkeyBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes feverAura {
+      0%, 100% { box-shadow: inset 0 0 24px rgba(250, 204, 21, 0.55); }
+      50% { box-shadow: inset 0 0 48px rgba(249, 115, 22, 0.85); }
+    }
+
+    @keyframes popText {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      35% { opacity: 1; transform: translate(-50%, -22px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -52px) scale(0.95); }
+    }
+
+    @keyframes leafDrop {
+      0% { transform: translateY(-40px) rotate(-8deg) scale(0.9); opacity: 0; }
+      15% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+      85% { transform: translateY(0) rotate(2deg) scale(1); opacity: 1; }
+      100% { transform: translateY(30px) rotate(6deg) scale(0.95); opacity: 0; }
+    }
+
+    .animate-stars { animation: spinStars 1.1s linear infinite; }
+    .animate-monkey-idle { animation: monkeyBounce 0.9s ease-in-out infinite; }
+    .animate-fever-screen { animation: feverAura 0.7s ease-in-out infinite; }
+    .animate-leaf-sabotage { animation: leafDrop 2.2s ease-in-out forwards; }
+
+    .float-badge {
+      position: absolute;
+      pointer-events: none;
+      animation: popText 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 40;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center">
+
+  <!-- 手機直式主框架 (桌面版自動置中顯示並加上圓角邊框) -->
+  <div id="appShell" class="relative w-full max-w-[480px] h-[100dvh] jungle-bg flex flex-col overflow-hidden sm:border-x-4 sm:border-emerald-950 shadow-2xl">
+
+    <!-- 全域提示氣泡 (取代 alert) -->
+    <div id="toastBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-emerald-950/95 border-2 border-amber-300 text-amber-200 text-xs font-black shadow-xl whitespace-nowrap">
+      提示訊息
+    </div>
+
+    <!-- =========================================================
+         畫面 1：大廳主選單 (Lobby Screen)
+         ========================================================= -->
+    <section id="lobbyScreen" class="flex-1 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto relative z-10">
+      <!-- 叢林裝飾葉片 -->
+      <div class="pointer-events-none absolute -top-4 -left-4 text-6xl opacity-80 rotate-12">🌴</div>
+      <div class="pointer-events-none absolute -top-3 -right-4 text-6xl opacity-80 -rotate-12">🌴</div>
+
+      <!-- 頂部標題與音效鈕 -->
+      <div class="flex items-start justify-between pt-2">
+        <div class="bg-emerald-950/80 backdrop-blur-xs px-4 py-2.5 rounded-3xl border-2 border-amber-400/70 shadow-lg">
+          <div class="text-[11px] font-black tracking-wider text-amber-300">🌴 1V1 JUNGLE CLIMB</div>
+          <h1 class="text-2xl sm:text-3xl font-black text-white leading-tight drop-shadow">
+            叢林猴王<br/><span class="text-amber-300">極速爬樹大對決</span>
+          </h1>
+        </div>
+        <button id="muteBtnLobby" type="button" class="p-3 rounded-2xl bg-emerald-950/85 border-2 border-emerald-600 text-white shadow-lg active:scale-90 transition" aria-label="音效開關">
+          <span class="sound-icon text-xl">🔊</span>
+        </button>
+      </div>
+
+      <!-- 角色挑選與暱稱 -->
+      <div class="bg-white/92 backdrop-blur-xs border-2 border-emerald-700/40 rounded-3xl p-4 shadow-xl space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-emerald-900">🐒 選擇你的叢林選手</span>
+          <span class="text-[11px] font-bold text-emerald-700">點擊頭像切換</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="avatarBtn" type="button" class="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-400 flex items-center justify-center text-3xl shadow-inner active:scale-90 transition shrink-0">
+            🐵
+          </button>
+          <div class="flex-1">
+            <label for="nameInput" class="block text-[11px] font-bold text-emerald-800 mb-1">選手暱稱</label>
+            <input id="nameInput" type="text" maxlength="10" value="小吉猴" placeholder="輸入暱稱..."
+              class="w-full px-3.5 py-2 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 font-black text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 三大遊玩模式按鈕 -->
+      <div class="space-y-2.5">
+        <!-- 模式 1：單機挑戰電腦猴 (一鍵立即開玩) -->
+        <button id="soloPlayBtn" type="button" class="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:brightness-105 text-emerald-950 font-black text-base border-b-4 border-orange-600 shadow-xl active:translate-y-0.5 transition flex items-center justify-between">
+          <span class="flex items-center gap-2.5">
+            <span class="text-2xl">🤖</span>
+            <span>單機挑戰電腦猴</span>
+          </span>
+          <span class="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-950 text-amber-300">立即開戰 ▶</span>
+        </button>
+
+        <!-- 模式 2：同機雙人面對面分割對戰 -->
+        <button id="localSplitBtn" type="button" class="w-full py-3.5 px-5 rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-sm border-b-4 border-emerald-900 shadow-lg active:translate-y-0.5 transition flex items-center justify-between">
+          <span class="flex items-center gap-2.5">
+            <span class="text-xl">📱</span>
+            <span>同機雙人面對面分割對戰</span>
+          </span>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/20">免網路雙打</span>
+        </button>
+
+        <!-- 模式 3：線上跨手機 4 碼房號連線 -->
+        <div class="bg-emerald-950/90 border-2 border-emerald-600/80 rounded-3xl p-3.5 text-white shadow-xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-amber-300">🌐 線上跨手機雙人連線</span>
+            <span id="onlineStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200 font-bold">4 碼房號配對</span>
+          </div>
+
+          <button id="createOnlineRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm border-b-3 border-sky-700 active:scale-98 transition">
+            🍌 建立對戰房間 (產生房號)
+          </button>
+
+          <div class="flex gap-2">
+            <input id="joinRoomCodeInput" type="tel" inputmode="numeric" maxlength="4" placeholder="4碼房號"
+              class="w-1/2 px-3 py-2 rounded-xl bg-emerald-900 border border-emerald-600 text-center font-fun text-lg tracking-[0.2em] text-amber-300 font-bold focus:outline-none focus:border-amber-400" />
+            <button id="joinOnlineRoomBtn" type="button" class="w-1/2 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-sm active:scale-95 transition">
+              加入房間 🚀
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 秒極簡圖示規則卡 -->
+      <div class="bg-white/90 border-2 border-emerald-800/30 rounded-2xl p-2.5">
+        <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+          <div class="bg-emerald-50 rounded-xl p-1.5 border border-emerald-200">
+            <div class="text-base">👈👉</div>
+            <div class="font-black text-emerald-950">點左/右閃樹枝</div>
+          </div>
+          <div class="bg-amber-50 rounded-xl p-1.5 border border-amber-200">
+            <div class="text-base">🍌🍃</div>
+            <div class="font-black text-amber-900">吃香蕉遮對手眼</div>
+          </div>
+          <div class="bg-sky-50 rounded-xl p-1.5 border border-sky-200">
+            <div class="text-base">🏁100m</div>
+            <div class="font-black text-sky-950">45秒先登頂獲勝</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         畫面 1.5：線上房間等待室 (Waiting Room)
+         ========================================================= -->
+    <section id="waitingScreen" class="hidden flex-1 flex flex-col justify-between p-5 relative z-10">
+      <div class="flex items-center justify-between">
+        <button id="leaveWaitingBtn" type="button" class="px-3.5 py-2 rounded-2xl bg-emerald-950/90 text-white text-xs font-black border border-emerald-700 active:scale-95">
+          ← 返回大廳
+        </button>
+        <span class="px-3 py-1 rounded-full bg-emerald-950/85 text-amber-300 text-xs font-black flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          等待對手加入中
+        </span>
+      </div>
+
+      <div class="my-auto bg-white/95 border-4 border-emerald-800 rounded-3xl p-5 text-center shadow-2xl space-y-4">
+        <div>
+          <p class="text-xs font-bold text-emerald-800 mb-1">請把此 4 碼房號告訴對手</p>
+          <div id="waitingCodeDisplay" class="font-fun text-5xl font-black tracking-[0.22em] text-emerald-950 bg-amber-100 border-2 border-amber-400 rounded-2xl py-4">
+            0000
+          </div>
+        </div>
+
+        <button id="copyRoomCodeBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-black text-sm active:scale-95 transition">
+          📋 一鍵複製房號
+        </button>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-3">
+            <div id="waitHostAvatar" class="text-4xl mb-1">🐵</div>
+            <div id="waitHostName" class="text-xs font-black text-emerald-950 truncate">房主</div>
+            <div class="text-[10px] font-bold text-emerald-600 mt-0.5">已準備就緒</div>
+          </div>
+          <div class="bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl p-3 flex flex-col items-center justify-center">
+            <div id="waitGuestAvatar" class="text-3xl mb-1 animate-bounce">⏳</div>
+            <div id="waitGuestName" class="text-xs font-bold text-slate-500">等待對手...</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="waitingStartAiBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-amber-400 text-emerald-950 font-black text-sm border-b-4 border-orange-500 shadow-lg active:scale-95">
+        🤖 等不及了？直接與電腦猴開打
+      </button>
+    </section>
+
+    <!-- =========================================================
+         倒數計時遮罩 (3 - 2 - 1 - GO!)
+         ========================================================= -->
+    <div id="countdownOverlay" class="hidden absolute inset-0 z-40 bg-emerald-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+      <div class="px-3 py-1 rounded-full bg-amber-400 text-emerald-950 text-xs font-black mb-4">
+        READY TO CLIMB • 準備開爬！
+      </div>
+      <div class="flex items-center gap-4 bg-white/10 border border-white/20 px-6 py-3.5 rounded-3xl mb-6">
+        <div>
+          <div id="cdP1Avatar" class="text-4xl">🐵</div>
+          <div id="cdP1Name" class="text-xs font-black text-amber-300 mt-1">我方</div>
+        </div>
+        <div class="font-fun text-2xl font-black text-white">VS</div>
+        <div>
+          <div id="cdP2Avatar" class="text-4xl">🤖</div>
+          <div id="cdP2Name" class="text-xs font-black text-sky-300 mt-1">對手</div>
+        </div>
+      </div>
+      <div id="countdownNumber" class="font-fun text-8xl font-black text-amber-300 drop-shadow-[0_6px_0_#78350f]">
+        3
+      </div>
+      <p class="text-xs font-bold text-emerald-200 mt-4">點擊左半邊或右半邊螢幕，避開樹枝衝向 100m！</p>
+    </div>
+
+    <!-- =========================================================
+         畫面 2：核心對戰畫面 (Battle Screen)
+         ========================================================= -->
+    <section id="battleScreen" class="hidden flex-1 flex flex-col h-full overflow-hidden relative">
+
+      <!-- 【同機雙人面對面分割模式】上方 P2 倒立觸控區 (僅在 localSplit 模式顯示) -->
+      <div id="localP2Controls" class="hidden h-[15%] bg-emerald-950/90 border-b-2 border-amber-400/60 flex items-center justify-between px-3 py-1.5 rotate-180 shrink-0 z-30">
+        <button id="p2LeftBtn" type="button" class="w-[48%] h-full rounded-2xl bg-sky-500/85 active:bg-sky-400 text-white font-black text-base border-b-4 border-sky-800 flex items-center justify-center gap-1">
+          <span>⬅️</span><span>跳左邊</span>
+        </button>
+        <button id="p2RightBtn" type="button" class="w-[48%] h-full rounded-2xl bg-amber-500/85 active:bg-amber-400 text-emerald-950 font-black text-base border-b-4 border-amber-800 flex items-center justify-center gap-1">
+          <span>跳右邊</span><span>➡️</span>
+        </button>
+      </div>
+
+      <!-- 1. 頂部狀態列：45秒倒數、100m雙人高度進度條、玩家精力條 -->
+      <header class="bg-emerald-950/92 text-white px-3 py-2 border-b-2 border-emerald-700 shrink-0 z-20 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <!-- 左側：我方高度與連擊 -->
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="hudP1Avatar" class="text-xl">🐵</span>
+            <div class="leading-tight">
+              <div class="flex items-center gap-1">
+                <span id="hudP1Name" class="text-[11px] font-black text-amber-300 truncate max-w-[68px]">我方</span>
+                <span id="hudFeverTag" class="hidden text-[9px] px-1.5 rounded bg-amber-400 text-emerald-950 font-black animate-pulse">FEVER!</span>
+              </div>
+              <div class="font-fun text-base font-black text-white"><span id="hudP1Height">0</span><span class="text-xs text-emerald-300">m</span></div>
+            </div>
+          </div>
+
+          <!-- 中央：45秒倒數計時器 -->
+          <div class="flex flex-col items-center bg-emerald-900/90 border border-emerald-600 px-3 py-0.5 rounded-2xl">
+            <span class="text-[9px] font-bold text-emerald-300 leading-none">TIME</span>
+            <span id="timerText" class="font-fun text-xl font-black text-amber-300 leading-tight">45</span>
+          </div>
+
+          <!-- 右側：對手高度 -->
+          <div class="flex items-center gap-1.5 min-w-0 text-right">
+            <div class="leading-tight">
+              <div id="hudP2Name" class="text-[11px] font-black text-sky-300 truncate max-w-[68px]">對手</div>
+              <div class="font-fun text-base font-black text-white"><span id="hudP2Height">0</span><span class="text-xs text-emerald-300">m</span></div>
+            </div>
+            <span id="hudP2Avatar" class="text-xl">🤖</span>
+          </div>
+        </div>
+
+        <!-- 雙人 100m 高度進度條 -->
+        <div class="relative w-full h-4 bg-emerald-900 rounded-full border border-emerald-600 overflow-visible flex items-center px-1">
+          <!-- 終點旗幟 -->
+          <span class="absolute right-1.5 text-[10px] font-black text-amber-300 z-10">🏁100m</span>
+          <!-- 對手頭像標記 -->
+          <div id="progP2Marker" class="absolute -top-1 text-sm transition-all duration-150 z-10" style="left: 2%;">🤖</div>
+          <!-- 我方頭像標記 -->
+          <div id="progP1Marker" class="absolute -top-1 text-base transition-all duration-100 z-20 drop-shadow" style="left: 2%;">🐵</div>
+          <!-- 進度填滿條 -->
+          <div id="progP1Fill" class="h-2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-100" style="width: 2%;"></div>
+        </div>
+
+        <!-- 玩家精力條 (隨時間下降，往上爬補充) -->
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-black text-lime-300 shrink-0">⚡精力</span>
+          <div class="flex-1 h-2 bg-emerald-900 rounded-full overflow-hidden border border-emerald-700">
+            <div id="staminaBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-lime-400 transition-all duration-75" style="width: 100%;"></div>
+          </div>
+          <span class="text-[10px] font-fun font-black text-amber-300 shrink-0">COMBO <span id="hudComboText">0</span></span>
+        </div>
+      </header>
+
+      <!-- 2. 中央雙椰子樹對戰畫布區 (左側 60% 玩家主視角 / 右側 40% 對手即時同步視角) -->
+      <div id="arenaContainer" class="relative flex-1 w-full overflow-hidden">
+        <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+        <!-- 巨大芭蕉葉干擾遮蔽層 (被對手丟香蕉皮/芭蕉葉時觸發 2.2 秒) -->
+        <div id="bananaLeafOverlay" class="hidden pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center p-4">
+          <div class="animate-leaf-sabotage bg-gradient-to-br from-lime-500 via-green-600 to-emerald-800 border-4 border-lime-300 rounded-[40px] p-6 shadow-2xl text-center max-w-[85%] opacity-95">
+            <div class="text-6xl mb-2">🍌🍃</div>
+            <div class="text-lg font-black text-white drop-shadow">遭到巨大芭蕉葉遮蔽！</div>
+            <div class="text-xs font-bold text-lime-100 mt-1">對手丟來了香蕉皮干擾（2.2秒後散開）</div>
+          </div>
+        </div>
+
+        <!-- 底部超大左右半透明觸控按鈕 (覆蓋在畫布下半部，支援直接點擊左右半邊螢幕) -->
+        <div id="p1TouchControls" class="absolute inset-x-0 bottom-0 h-[34%] z-20 flex items-stretch justify-between p-3 gap-3">
+          <button id="btnJumpLeft" type="button"
+            class="flex-1 rounded-3xl bg-emerald-950/45 hover:bg-emerald-950/60 active:bg-amber-400/75 active:text-emerald-950 backdrop-blur-[2px] border-2 border-white/40 text-white font-black text-lg shadow-lg flex flex-col items-center justify-center transition-colors">
+            <span class="text-3xl mb-0.5">⬅️</span>
+            <span>跳左邊</span>
+          </button>
+
+          <button id="btnJumpRight" type="button"
+            class="flex-1 rounded-3xl bg-emerald-950/45 hover:bg-emerald-950/60 active:bg-amber-400/75 active:text-emerald-950 backdrop-blur-[2px] border-2 border-white/40 text-white font-black text-lg shadow-lg flex flex-col items-center justify-center transition-colors">
+            <span class="text-3xl mb-0.5">➡️</span>
+            <span>跳右邊</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================
+         畫面 3：賽後結算畫面 (Result Screen)
+         ========================================================= -->
+    <section id="resultScreen" class="hidden flex-1 flex flex-col justify-between p-5 overflow-y-auto relative z-10">
+      <div class="text-center pt-2">
+        <span id="resBadge" class="inline-block px-3.5 py-1 rounded-full bg-amber-400 text-emerald-950 text-xs font-black tracking-wider shadow">
+          FINISH • 比賽結束
+        </span>
+        <h2 id="resTitle" class="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_3px_0_#064e3b] mt-2">
+          👑 叢林猴王誕生！
+        </h2>
+        <p id="resSubtitle" class="text-xs font-bold text-emerald-950 bg-white/80 inline-block px-3 py-1 rounded-full mt-1.5">
+          你率先衝上 100m 椰子樹頂！
+        </p>
+      </div>
+
+      <!-- 雙方成績對比卡 -->
+      <div class="bg-white/95 border-4 border-emerald-800 rounded-3xl p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span id="resP1Avatar" class="text-4xl">🐵</span>
+            <div>
+              <div id="resP1Name" class="text-xs font-black text-emerald-800">我方</div>
+              <div class="font-fun text-2xl font-black text-emerald-950"><span id="resP1Height">0</span>m</div>
+            </div>
+          </div>
+
+          <div class="font-fun text-sm font-black text-slate-400">VS</div>
+
+          <div class="flex items-center gap-2.5 text-right">
+            <div>
+              <div id="resP2Name" class="text-xs font-black text-sky-800">對手</div>
+              <div class="font-fun text-2xl font-black text-emerald-950"><span id="resP2Height">0</span>m</div>
+            </div>
+            <span id="resP2Avatar" class="text-4xl">🤖</span>
+          </div>
+        </div>
+
+        <!-- 數據統計格 -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-100 text-center">
+          <div class="bg-emerald-50 rounded-2xl p-2.5">
+            <div class="text-base">🔥</div>
+            <div id="resMaxCombo" class="font-fun text-lg font-black text-amber-600">0</div>
+            <div class="text-[10px] font-bold text-emerald-800">最高連擊</div>
+          </div>
+          <div class="bg-amber-50 rounded-2xl p-2.5">
+            <div class="text-base">🍌</div>
+            <div id="resBananas" class="font-fun text-lg font-black text-orange-600">0</div>
+            <div class="text-[10px] font-bold text-amber-900">香蕉干擾次數</div>
+          </div>
+          <div class="bg-sky-50 rounded-2xl p-2.5">
+            <div class="text-base">⏱️</div>
+            <div id="resTimeUsed" class="font-fun text-lg font-black text-sky-700">0s</div>
+            <div class="text-[10px] font-bold text-sky-900">完賽用時</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 再戰一局 / 返回大廳 -->
+      <div class="space-y-2.5">
+        <button id="rematchBtn" type="button" class="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-amber-400 to-orange-400 text-emerald-950 font-black text-base border-b-4 border-orange-600 shadow-xl active:scale-95 transition">
+          🔄 再戰一局 (Rematch)
+        </button>
+        <button id="backLobbyBtn" type="button" class="w-full py-3.5 px-5 rounded-3xl bg-emerald-950/90 text-white font-black text-sm border-2 border-emerald-700 active:scale-95 transition">
+          🏠 返回大廳
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =========================================================
+       遊戲邏輯與 Firebase Realtime Database 雙人同步腳本
+       ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, set, get, update, onValue, off, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // --- 1. 初始化 Firebase Realtime Database (支援環境變數或本地跨分頁備援) ---
+    let rtdb = null;
+    let authUser = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'monkey-climb-duel';
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const config = JSON.parse(__firebase_config);
+          if (config.databaseURL || config.projectId) {
+            // 若缺少 databaseURL 則自動推導預設 Realtime Database URL
+            if (!config.databaseURL && config.projectId) {
+              config.databaseURL = `https://${config.projectId}-default-rtdb.firebaseio.com`;
+            }
+            const app = initializeApp(config);
+            const auth = getAuth(app);
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              const cred = await signInWithCustomToken(auth, __initial_auth_token);
+              authUser = cred.user;
+            } else {
+              const cred = await signInAnonymously(auth);
+              authUser = cred.user;
+            }
+            rtdb = getDatabase(app);
+          }
+        }
+      } catch (err) {
+        // 若環境未設定 Realtime Database，自動無縫切換為 BroadcastChannel / localStorage 同步
+        rtdb = null;
+      }
+    }
+    initFirebase();
+
+    // --- 2. Web Audio API 輕快叢林音效引擎 ---
+    class JungleAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      toggle() {
+        this.muted = !this.muted;
+        document.querySelectorAll('.sound-icon').forEach(el => {
+          el.textContent = this.muted ? '🔇' : '🔊';
+        });
+        return this.muted;
+      }
+      tone(freq, type, dur, gainVal = 0.14, endFreq = null) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+      jump(isFever = false) {
+        const base = isFever ? 560 : 420;
+        this.tone(base, 'triangle', 0.09, 0.16, base * 1.45);
+      }
+      banana() {
+        this.tone(660, 'sine', 0.1, 0.18, 990);
+        setTimeout(() => this.tone(990, 'triangle', 0.14, 0.18, 1320), 65);
+      }
+      bonk() {
+        this.tone(180, 'sawtooth', 0.32, 0.25, 55);
+        if (navigator.vibrate) {
+          try { navigator.vibrate([80, 40, 100]); } catch (e) {}
+        }
+      }
+      sabotaged() {
+        this.tone(280, 'square', 0.18, 0.16, 140);
+      }
+      beep(go = false) {
+        this.tone(go ? 880 : 440, 'sine', go ? 0.25 : 0.12, 0.18);
+      }
+      win() {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 'triangle', 0.22, 0.2), i * 100);
+        });
+      }
+    }
+    const audio = new JungleAudio();
+
+    // --- 3. 遊戲常數與狀態 ---
+    const AVATARS = ['🐵', '🦍', '🦧', '🦊', '🐼', '🐯', '🐸', '🐨'];
+    const GOAL_HEIGHT = 100; // 100m 終點線
+    const MATCH_SECONDS = 45;
+
+    const state = {
+      screen: 'lobby', // lobby | waiting | battle | result
+      mode: 'solo', // solo | localSplit | online
+      roomCode: '',
+      isHost: false,
+      playerId: 'm_' + Math.random().toString(36).slice(2, 9),
+
+      // 樹幹關卡資料：每層 index = 0..110 -> { branch: 'LEFT'|'RIGHT'|null, banana: 'LEFT'|'RIGHT'|null }
+      treeSteps: [],
+
+      p1: {
+        name: '小吉猴',
+        avatarIdx: 0,
+        height: 0,
+        side: 'LEFT', // 'LEFT' | 'RIGHT'
+        combo: 0,
+        maxCombo: 0,
+        bananas: 0,
+        stamina: 100,
+        stunnedUntil: 0,
+        leafUntil: 0,
+        visualY: 0 // 平滑插值高度
+      },
+
+      p2: {
+        name: '閃電電腦猴',
+        avatar: '🤖',
+        height: 0,
+        side: 'RIGHT',
+        combo: 0,
+        maxCombo: 0,
+        bananas: 0,
+        stamina: 100,
+        stunnedUntil: 0,
+        leafUntil: 0,
+        visualY: 0
+      },
+
+      timeLeft: MATCH_SECONDS,
+      isRunning: false,
+      lastFrameTime: 0,
+      matchIntervalId: null,
+      aiTimeoutId: null,
+      animFrameId: null,
+      roomListenerRef: null,
+      lastSabotageTs: 0
+    };
+
+    // --- 4. DOM 參照 ---
+    const els = {
+      appShell: document.getElementById('appShell'),
+      toastBanner: document.getElementById('toastBanner'),
+      lobbyScreen: document.getElementById('lobbyScreen'),
+      waitingScreen: document.getElementById('waitingScreen'),
+      battleScreen: document.getElementById('battleScreen'),
+      resultScreen: document.getElementById('resultScreen'),
+      countdownOverlay: document.getElementById('countdownOverlay'),
+
+      avatarBtn: document.getElementById('avatarBtn'),
+      nameInput: document.getElementById('nameInput'),
+      soloPlayBtn: document.getElementById('soloPlayBtn'),
+      localSplitBtn: document.getElementById('localSplitBtn'),
+      createOnlineRoomBtn: document.getElementById('createOnlineRoomBtn'),
+      joinRoomCodeInput: document.getElementById('joinRoomCodeInput'),
+      joinOnlineRoomBtn: document.getElementById('joinOnlineRoomBtn'),
+
+      leaveWaitingBtn: document.getElementById('leaveWaitingBtn'),
+      waitingCodeDisplay: document.getElementById('waitingCodeDisplay'),
+      copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
+      waitHostAvatar: document.getElementById('waitHostAvatar'),
+      waitHostName: document.getElementById('waitHostName'),
+      waitGuestAvatar: document.getElementById('waitGuestAvatar'),
+      waitGuestName: document.getElementById('waitGuestName'),
+      waitingStartAiBtn: document.getElementById('waitingStartAiBtn'),
+
+      cdP1Avatar: document.getElementById('cdP1Avatar'),
+      cdP1Name: document.getElementById('cdP1Name'),
+      cdP2Avatar: document.getElementById('cdP2Avatar'),
+      cdP2Name: document.getElementById('cdP2Name'),
+      countdownNumber: document.getElementById('countdownNumber'),
+
+      localP2Controls: document.getElementById('localP2Controls'),
+      p2LeftBtn: document.getElementById('p2LeftBtn'),
+      p2RightBtn: document.getElementById('p2RightBtn'),
+
+      hudP1Avatar: document.getElementById('hudP1Avatar'),
+      hudP1Name: document.getElementById('hudP1Name'),
+      hudP1Height: document.getElementById('hudP1Height'),
+      hudFeverTag: document.getElementById('hudFeverTag'),
+      timerText: document.getElementById('timerText'),
+      hudP2Avatar: document.getElementById('hudP2Avatar'),
+      hudP2Name: document.getElementById('hudP2Name'),
+      hudP2Height: document.getElementById('hudP2Height'),
+      progP1Marker: document.getElementById('progP1Marker'),
+      progP2Marker: document.getElementById('progP2Marker'),
+      progP1Fill: document.getElementById('progP1Fill'),
+      staminaBar: document.getElementById('staminaBar'),
+      hudComboText: document.getElementById('hudComboText'),
+
+      arenaContainer: document.getElementById('arenaContainer'),
+      gameCanvas: document.getElementById('gameCanvas'),
+      bananaLeafOverlay: document.getElementById('bananaLeafOverlay'),
+      btnJumpLeft: document.getElementById('btnJumpLeft'),
+      btnJumpRight: document.getElementById('btnJumpRight'),
+
+      resBadge: document.getElementById('resBadge'),
+      resTitle: document.getElementById('resTitle'),
+      resSubtitle: document.getElementById('resSubtitle'),
+      resP1Avatar: document.getElementById('resP1Avatar'),
+      resP1Name: document.getElementById('resP1Name'),
+      resP1Height: document.getElementById('resP1Height'),
+      resP2Avatar: document.getElementById('resP2Avatar'),
+      resP2Name: document.getElementById('resP2Name'),
+      resP2Height: document.getElementById('resP2Height'),
+      resMaxCombo: document.getElementById('resMaxCombo'),
+      resBananas: document.getElementById('resBananas'),
+      resTimeUsed: document.getElementById('resTimeUsed'),
+      rematchBtn: document.getElementById('rematchBtn'),
+      backLobbyBtn: document.getElementById('backLobbyBtn')
+    };
+
+    // --- 5. 提示氣泡與畫面切換 ---
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toastBanner.textContent = msg;
+      els.toastBanner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toastBanner.classList.add('hidden'), 2400);
+    }
+
+    function showScreen(name) {
+      state.screen = name;
+      els.lobbyScreen.classList.add('hidden');
+      els.waitingScreen.classList.add('hidden');
+      els.battleScreen.classList.add('hidden');
+      els.resultScreen.classList.add('hidden');
+
+      if (name === 'lobby') els.lobbyScreen.classList.remove('hidden');
+      if (name === 'waiting') els.waitingScreen.classList.remove('hidden');
+      if (name === 'battle') els.battleScreen.classList.remove('hidden');
+      if (name === 'result') els.resultScreen.classList.remove('hidden');
+    }
+
+    function spawnFloatingBadge(text, colorClass = 'text-amber-300', xRatio = 0.3) {
+      const rect = els.arenaContainer.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = `float-badge font-fun font-black text-lg ${colorClass} drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]`;
+      el.style.left = `${rect.width * xRatio}px`;
+      el.style.top = `${rect.height * 0.42}px`;
+      el.textContent = text;
+      els.arenaContainer.appendChild(el);
+      setTimeout(() => el.remove(), 760);
+    }
+
+    // --- 6. 生成保證可連續通過的椰子樹關卡 ---
+    function generateTreeSteps(seed = Date.now()) {
+      // 使用簡易可重現偽隨機數，確保線上雙人樹枝完全一致
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      const nextRand = () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+
+      const steps = [];
+      let prevBranch = null;
+
+      for (let i = 0; i <= GOAL_HEIGHT + 12; i++) {
+        // 起點前 2 格與終點線保持安全無樹枝
+        if (i < 2 || i === GOAL_HEIGHT) {
+          steps.push({ branch: null, banana: null });
+          prevBranch = null;
+          continue;
+        }
+
+        // 為了讓節奏爽快且可連續點擊，交替或適度留空，絕不同時左右都有樹枝
+        let branch = null;
+        const r = nextRand();
+        if (prevBranch === null) {
+          branch = r < 0.5 ? 'LEFT' : 'RIGHT';
+        } else {
+          // 65% 機率換邊長樹枝，20% 機率維持同側（連點），15% 機率空白緩衝層
+          if (r < 0.65) {
+            branch = prevBranch === 'LEFT' ? 'RIGHT' : 'LEFT';
+          } else if (r < 0.85) {
+            branch = prevBranch;
+          } else {
+            branch = null;
+          }
+        }
+        prevBranch = branch;
+
+        // 在安全的那一側隨機生成金香蕉 (約每 8~10 層出現一次)
+        let banana = null;
+        if (i > 4 && i < GOAL_HEIGHT - 2 && nextRand() < 0.13) {
+          if (branch === 'LEFT') banana = 'RIGHT';
+          else if (branch === 'RIGHT') banana = 'LEFT';
+          else banana = nextRand() < 0.5 ? 'LEFT' : 'RIGHT';
+        }
+
+        steps.push({ branch, banana });
+      }
+      return steps;
+    }
+
+    // --- 7. 跨裝置同步通道 (Firebase Realtime DB + BroadcastChannel 雙引擎) ---
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('jungle_monkey_climb_v1');
+      bc.onmessage = (e) => handleSyncPacket(e.data);
+    } catch (e) {}
+
+    function detachRoomListener() {
+      if (state.roomListenerRef && rtdb) {
+        try { off(state.roomListenerRef); } catch (e) {}
+        state.roomListenerRef = null;
+      }
+    }
+
+    async function broadcastRoomEvent(type, payload = {}) {
+      if (state.mode !== 'online' || !state.roomCode) return;
+      const packet = {
+        roomCode: state.roomCode,
+        senderId: state.playerId,
+        type,
+        payload,
+        ts: Date.now()
+      };
+      if (bc) {
+        try { bc.postMessage(packet); } catch (e) {}
+      }
+      if (rtdb) {
+        try {
+          const roomPath = `artifacts/${appId}/public/data/rooms/${state.roomCode}`;
+          if (type === 'HOST_CREATE') {
+            await set(ref(rtdb, roomPath), payload);
+          } else if (type === 'GUEST_JOIN') {
+            await update(ref(rtdb, roomPath), {
+              guest: payload.guest,
+              status: 'READY',
+              seed: payload.seed,
+              updatedAt: serverTimestamp()
+            });
+          } else if (type === 'PLAYER_PROGRESS') {
+            const roleKey = state.isHost ? 'hostState' : 'guestState';
+            await update(ref(rtdb, roomPath), {
+              [roleKey]: payload
+            });
+          } else if (type === 'SABOTAGE_LEAF') {
+            const targetKey = state.isHost ? 'guestSabotageTs' : 'hostSabotageTs';
+            await update(ref(rtdb, roomPath), {
+              [targetKey]: Date.now()
+            });
+          } else if (type === 'REMATCH') {
+            await update(ref(rtdb, roomPath), {
+              status: 'REMATCH',
+              seed: payload.seed,
+              hostState: { height: 0, side: 'LEFT', combo: 0, stunned: false },
+              guestState: { height: 0, side: 'RIGHT', combo: 0, stunned: false }
+            });
+          }
+        } catch (err) {
+          // 忽略單次網路波動
+        }
+      }
+    }
+
+    function subscribeFirebaseRoom(code) {
+      if (!rtdb) return;
+      detachRoomListener();
+      const roomRef = ref(rtdb, `artifacts/${appId}/public/data/rooms/${code}`);
+      state.roomListenerRef = roomRef;
+
+      onValue(roomRef, (snap) => {
+        const data = snap.val();
+        if (!data) return;
+
+        // 房主偵測到訪客加入
+        if (state.isHost && state.screen === 'waiting' && data.guest && data.status === 'READY') {
+          state.p2.name = data.guest.name || '挑戰猴';
+          state.p2.avatar = data.guest.avatar || '🦍';
+          state.treeSteps = generateTreeSteps(data.seed || Date.now());
+          els.waitGuestAvatar.textContent = state.p2.avatar;
+          els.waitGuestAvatar.classList.remove('animate-bounce');
+          els.waitGuestName.textContent = state.p2.name;
+          setTimeout(() => startCountdown(), 450);
+        }
+
+        // 對戰中即時同步對手位置
+        if (state.isRunning) {
+          const oppState = state.isHost ? data.guestState : data.hostState;
+          if (oppState) {
+            state.p2.height = oppState.height || 0;
+            state.p2.side = oppState.side || 'RIGHT';
+            state.p2.combo = oppState.combo || 0;
+            if (oppState.stunned) {
+              state.p2.stunnedUntil = performance.now() + 900;
+            }
+            updateHUD();
+            if (state.p2.height >= GOAL_HEIGHT) {
+              finishMatch();
+            }
+          }
+
+          // 檢查是否收到芭蕉葉干擾
+          const mySabTs = state.isHost ? data.hostSabotageTs : data.guestSabotageTs;
+          if (mySabTs && mySabTs > state.lastSabotageTs) {
+            state.lastSabotageTs = mySabTs;
+            triggerBananaLeafOnMe();
+          }
+        }
+
+        // 再戰一局同步
+        if (state.screen === 'result' && data.status === 'REMATCH') {
+          state.treeSteps = generateTreeSteps(data.seed || Date.now());
+          startCountdown();
+        }
+      });
+    }
+
+    function handleSyncPacket(pkt) {
+      if (!pkt || pkt.senderId === state.playerId || pkt.roomCode !== state.roomCode) return;
+      if (pkt.type === 'GUEST_JOIN' && state.isHost && state.screen === 'waiting') {
+        state.p2.name = pkt.payload.guest.name;
+        state.p2.avatar = pkt.payload.guest.avatar;
+        state.treeSteps = generateTreeSteps(pkt.payload.seed);
+        broadcastRoomEvent('HOST_ACK', {
+          hostName: state.p1.name,
+          hostAvatar: AVATARS[state.p1.avatarIdx],
+          seed: pkt.payload.seed
+        });
+        setTimeout(() => startCountdown(), 400);
+      }
+      if (pkt.type === 'HOST_ACK' && !state.isHost && state.screen === 'waiting') {
+        state.p2.name = pkt.payload.hostName;
+        state.p2.avatar = pkt.payload.hostAvatar;
+        state.treeSteps = generateTreeSteps(pkt.payload.seed);
+        startCountdown();
+      }
+      if (pkt.type === 'PLAYER_PROGRESS' && state.isRunning) {
+        state.p2.height = pkt.payload.height;
+        state.p2.side = pkt.payload.side;
+        state.p2.combo = pkt.payload.combo;
+        if (pkt.payload.stunned) state.p2.stunnedUntil = performance.now() + 900;
+        updateHUD();
+        if (state.p2.height >= GOAL_HEIGHT) finishMatch();
+      }
+      if (pkt.type === 'SABOTAGE_LEAF' && state.isRunning) {
+        triggerBananaLeafOnMe();
+      }
+      if (pkt.type === 'REMATCH' && state.screen === 'result') {
+        state.treeSteps = generateTreeSteps(pkt.payload.seed);
+        startCountdown();
+      }
+    }
+
+    // --- 8. 大廳按鈕互動 ---
+    els.avatarBtn.addEventListener('click', () => {
+      audio.unlock();
+      audio.jump();
+      state.p1.avatarIdx = (state.p1.avatarIdx + 1) % AVATARS.length;
+      els.avatarBtn.textContent = AVATARS[state.p1.avatarIdx];
+    });
+
+    document.getElementById('muteBtnLobby').addEventListener('click', () => {
+      const m = audio.toggle();
+      showToast(m ? '🔇 音效已關閉' : '🔊 音效已開啟');
+    });
+
+    // 模式 1：單機挑戰電腦猴
+    function startSoloMode() {
+      audio.unlock();
+      state.p1.name = els.nameInput.value.trim() || '小吉猴';
+      state.mode = 'solo';
+      state.p2.name = '閃電電腦猴';
+      state.p2.avatar = '🤖';
+      state.treeSteps = generateTreeSteps(Date.now());
+      startCountdown();
+    }
+    els.soloPlayBtn.addEventListener('click', startSoloMode);
+    els.waitingStartAiBtn.addEventListener('click', () => {
+      detachRoomListener();
+      startSoloMode();
+    });
+
+    // 模式 2：同機雙人面對面分割對戰
+    els.localSplitBtn.addEventListener('click', () => {
+      audio.unlock();
+      state.p1.name = els.nameInput.value.trim() || '下方玩家';
+      state.mode = 'localSplit';
+      state.p2.name = '上方玩家';
+      state.p2.avatar = '🦍';
+      state.treeSteps = generateTreeSteps(Date.now());
+      startCountdown();
+    });
+
+    // 模式 3A：建立線上 4 碼房間
+    els.createOnlineRoomBtn.addEventListener('click', async () => {
+      audio.unlock();
+      audio.jump();
+      state.p1.name = els.nameInput.value.trim() || '房主猴';
+      state.mode = 'online';
+      state.isHost = true;
+      state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+
+      els.waitingCodeDisplay.textContent = state.roomCode;
+      els.waitHostAvatar.textContent = AVATARS[state.p1.avatarIdx];
+      els.waitHostName.textContent = state.p1.name;
+      els.waitGuestAvatar.textContent = '⏳';
+      els.waitGuestAvatar.classList.add('animate-bounce');
+      els.waitGuestName.textContent = '等待對手加入...';
+
+      showScreen('waiting');
+      subscribeFirebaseRoom(state.roomCode);
+      await broadcastRoomEvent('HOST_CREATE', {
+        host: { name: state.p1.name, avatar: AVATARS[state.p1.avatarIdx] },
+        status: 'WAITING',
+        createdAt: Date.now()
+      });
+    });
+
+    // 一鍵複製房號
+    els.copyRoomCodeBtn.addEventListener('click', () => {
+      const txt = `【叢林猴王：極速爬樹大對決】快來跟我 PK！4 碼房號：${state.roomCode}`;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`✅ 已複製房號 ${state.roomCode}！`);
+      } catch (e) {
+        showToast(`房號：${state.roomCode}`);
+      }
+      document.body.removeChild(ta);
+      audio.banana();
+    });
+
+    // 模式 3B：輸入 4 碼房號加入
+    els.joinOnlineRoomBtn.addEventListener('click', async () => {
+      audio.unlock();
+      const code = els.joinRoomCodeInput.value.trim();
+      if (!/^\d{4}$/.test(code)) {
+        showToast('⚠️ 請輸入 4 位數字房號');
+        audio.bonk();
+        return;
+      }
+
+      state.p1.name = els.nameInput.value.trim() || '挑戰猴';
+      state.mode = 'online';
+      state.isHost = false;
+      state.roomCode = code;
+
+      els.waitingCodeDisplay.textContent = code;
+      els.waitHostAvatar.textContent = AVATARS[state.p1.avatarIdx];
+      els.waitHostName.textContent = state.p1.name;
+      els.waitGuestAvatar.textContent = '🔍';
+      els.waitGuestName.textContent = '正在連線房間...';
+
+      showScreen('waiting');
+      const sharedSeed = Date.now();
+      state.treeSteps = generateTreeSteps(sharedSeed);
+
+      if (rtdb) {
+        try {
+          const snap = await get(ref(rtdb, `artifacts/${appId}/public/data/rooms/${code}`));
+          if (snap.exists() && snap.val().host) {
+            state.p2.name = snap.val().host.name || '房主猴';
+            state.p2.avatar = snap.val().host.avatar || '🐵';
+          }
+        } catch (e) {}
+      }
+
+      subscribeFirebaseRoom(code);
+      await broadcastRoomEvent('GUEST_JOIN', {
+        guest: { name: state.p1.name, avatar: AVATARS[state.p1.avatarIdx] },
+        seed: sharedSeed
+      });
+
+      if (rtdb) {
+        setTimeout(() => {
+          if (state.screen === 'waiting') startCountdown();
+        }, 600);
+      }
+    });
+
+    els.leaveWaitingBtn.addEventListener('click', () => {
+      detachRoomListener();
+      state.roomCode = '';
+      showScreen('lobby');
+    });
+
+    // --- 9. 3 秒倒數與開戰初始化 ---
+    function startCountdown() {
+      stopAllLoops();
+      state.isRunning = false;
+
+      // 重置雙方數值
+      Object.assign(state.p1, {
+        height: 0, side: 'LEFT', combo: 0, maxCombo: 0, bananas: 0,
+        stamina: 100, stunnedUntil: 0, leafUntil: 0, visualY: 0
+      });
+      Object.assign(state.p2, {
+        height: 0, side: 'RIGHT', combo: 0, maxCombo: 0, bananas: 0,
+        stamina: 100, stunnedUntil: 0, leafUntil: 0, visualY: 0
+      });
+      state.timeLeft = MATCH_SECONDS;
+      state.lastSabotageTs = Date.now();
+
+      // 同機分割模式顯示上方操作鍵
+      if (state.mode === 'localSplit') {
+        els.localP2Controls.classList.remove('hidden');
+      } else {
+        els.localP2Controls.classList.add('hidden');
+      }
+
+      const p1Icon = AVATARS[state.p1.avatarIdx];
+      els.cdP1Avatar.textContent = p1Icon;
+      els.cdP1Name.textContent = state.p1.name;
+      els.cdP2Avatar.textContent = state.p2.avatar;
+      els.cdP2Name.textContent = state.p2.name;
+
+      els.hudP1Avatar.textContent = p1Icon;
+      els.hudP1Name.textContent = state.p1.name;
+      els.hudP2Avatar.textContent = state.p2.avatar;
+      els.hudP2Name.textContent = state.p2.name;
+      els.progP1Marker.textContent = p1Icon;
+      els.progP2Marker.textContent = state.p2.avatar;
+
+      els.bananaLeafOverlay.classList.add('hidden');
+      els.appShell.classList.remove('animate-fever-screen');
+      els.hudFeverTag.classList.add('hidden');
+
+      showScreen('battle');
+      resizeCanvas();
+      updateHUD();
+
+      els.countdownOverlay.classList.remove('hidden');
+      let sec = 3;
+      els.countdownNumber.textContent = sec;
+      audio.beep(false);
+
+      const cdTimer = setInterval(() => {
+        sec--;
+        if (sec > 0) {
+          els.countdownNumber.textContent = sec;
+          audio.beep(false);
+        } else if (sec === 0) {
+          els.countdownNumber.textContent = 'GO!';
+          audio.beep(true);
+        } else {
+          clearInterval(cdTimer);
+          els.countdownOverlay.classList.add('hidden');
+          beginBattle();
+        }
+      }, 650);
+    }
+
+    function beginBattle() {
+      state.isRunning = true;
+      state.lastFrameTime = performance.now();
+      resizeCanvas();
+
+      // 45 秒倒數計時器
+      state.matchIntervalId = setInterval(() => {
+        if (!state.isRunning) return;
+        state.timeLeft--;
+        els.timerText.textContent = state.timeLeft;
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          audio.beep(false);
+        }
+        if (state.timeLeft <= 0) {
+          finishMatch();
+        }
+      }, 1000);
+
+      // 單機模式下啟動電腦猴 AI
+      if (state.mode === 'solo') {
+        scheduleAIMove();
+      }
+
+      // 啟動 60FPS 畫面渲染與精力衰減迴圈
+      const loop = (now) => {
+        if (!state.isRunning) return;
+        const dt = Math.min(0.1, (now - state.lastFrameTime) / 1000);
+        state.lastFrameTime = now;
+
+        // 玩家精力隨時間緩慢下降 (越爬越高下降稍快，催促衝刺)
+        const drainRate = 9.5 + (state.p1.height / GOAL_HEIGHT) * 4.5;
+        state.p1.stamina = Math.max(0, state.p1.stamina - drainRate * dt);
+        els.staminaBar.style.width = `${state.p1.stamina}%`;
+
+        // 若精力耗盡則滑落 2 階並重新恢復一半精力
+        if (state.p1.stamina <= 0 && state.p1.height > 0) {
+          state.p1.height = Math.max(0, state.p1.height - 2);
+          state.p1.combo = 0;
+          state.p1.stamina = 55;
+          audio.bonk();
+          spawnFloatingBadge('精力耗盡 -2m!', 'text-rose-400', 0.3);
+          updateHUD();
+        }
+
+        // 檢查芭蕉葉遮蔽是否到期
+        if (state.p1.leafUntil > 0 && now > state.p1.leafUntil) {
+          state.p1.leafUntil = 0;
+          els.bananaLeafOverlay.classList.add('hidden');
+        }
+
+        // 平滑插值猴子垂直位置
+        state.p1.visualY += (state.p1.height - state.p1.visualY) * 0.35;
+        state.p2.visualY += (state.p2.height - state.p2.visualY) * 0.35;
+
+        renderBattleCanvas(now);
+        state.animFrameId = requestAnimationFrame(loop);
+      };
+      state.animFrameId = requestAnimationFrame(loop);
+    }
+
+    // --- 10. 玩家攀爬動作與碰撞判定 ---
+    function climbPlayer(playerObj, isMainPlayer, targetSide) {
+      if (!state.isRunning) return;
+      const now = performance.now();
+
+      // 眩暈中無法移動
+      if (now < playerObj.stunnedUntil) return;
+
+      playerObj.side = targetSide;
+      const nextStepIdx = playerObj.height + 1;
+      const stepData = state.treeSteps[nextStepIdx] || { branch: null, banana: null };
+
+      // 判定是否撞到該側橫向樹枝
+      if (stepData.branch === targetSide) {
+        playerObj.stunnedUntil = now + 1100; // 眩暈 1.1 秒
+        playerObj.combo = 0;
+        if (isMainPlayer) {
+          audio.bonk();
+          els.appShell.classList.remove('animate-fever-screen');
+          els.hudFeverTag.classList.add('hidden');
+          spawnFloatingBadge('💫 撞到樹枝！暈眩 1.1s', 'text-rose-300', 0.3);
+          updateHUD();
+          broadcastRoomEvent('PLAYER_PROGRESS', {
+            height: playerObj.height, side: playerObj.side, combo: 0, stunned: true
+          });
+        } else {
+          spawnFloatingBadge('💫 對手撞頭！', 'text-sky-200', 0.8);
+        }
+        return;
+      }
+
+      // 安全通過！往上爬 1 階 (1 公尺)
+      playerObj.height = nextStepIdx;
+      playerObj.combo += 1;
+      if (playerObj.combo > playerObj.maxCombo) {
+        playerObj.maxCombo = playerObj.combo;
+      }
+      playerObj.stamina = Math.min(100, playerObj.stamina + 8.5);
+
+      const isFever = playerObj.combo >= 10;
+
+      if (isMainPlayer) {
+        audio.jump(isFever);
+        if (isFever) {
+          els.appShell.classList.add('animate-fever-screen');
+          els.hudFeverTag.classList.remove('hidden');
+          if (playerObj.combo === 10) {
+            spawnFloatingBadge('🔥 FEVER 金色衝刺！', 'text-amber-300', 0.3);
+          }
+        }
+      }
+
+      // 判定是否吃到金香蕉
+      if (stepData.banana === targetSide) {
+        stepData.banana = null; // 吃掉後移除
+        playerObj.bananas += 1;
+        if (isMainPlayer) {
+          audio.banana();
+          spawnFloatingBadge('🍌 丟出芭蕉葉干擾！', 'text-yellow-300', 0.3);
+          if (state.mode === 'online') {
+            broadcastRoomEvent('SABOTAGE_LEAF');
+          } else {
+            // 單機或同機模式直接干擾對手
+            state.p2.leafUntil = now + 2200;
+            spawnFloatingBadge('🍃 對手視線被遮住！', 'text-lime-300', 0.8);
+          }
+        } else {
+          // 同機模式 P2 吃到香蕉干擾 P1
+          triggerBananaLeafOnMe();
+        }
+      }
+
+      updateHUD();
+
+      if (isMainPlayer && state.mode === 'online') {
+        broadcastRoomEvent('PLAYER_PROGRESS', {
+          height: playerObj.height, side: playerObj.side, combo: playerObj.combo, stunned: false
+        });
+      }
+
+      // 檢查是否率先抵達 100m 終點線
+      if (playerObj.height >= GOAL_HEIGHT) {
+        finishMatch();
+      }
+    }
+
+    function triggerBananaLeafOnMe() {
+      audio.sabotaged();
+      state.p1.leafUntil = performance.now() + 2200;
+      els.bananaLeafOverlay.classList.remove('hidden');
+    }
+
+    // --- 11. 電腦猴 AI 邏輯 (單機模式) ---
+    function scheduleAIMove() {
+      if (!state.isRunning || state.mode !== 'solo') return;
+      const now = performance.now();
+
+      // 若電腦猴被芭蕉葉遮蔽，反應變慢且容易判斷失誤
+      const isBlinded = now < state.p2.leafUntil;
+      const interval = isBlinded ? (460 + Math.random() * 260) : (230 + Math.random() * 140);
+
+      state.aiTimeoutId = setTimeout(() => {
+        if (!state.isRunning) return;
+        if (performance.now() < state.p2.stunnedUntil) {
+          scheduleAIMove();
+          return;
+        }
+
+        const nextStep = state.treeSteps[state.p2.height + 1] || { branch: null };
+        let chooseSide = state.p2.side;
+
+        // 正常情況下避開樹枝，被干擾時有 35% 機率誤判撞樹
+        if (isBlinded && Math.random() < 0.35 && nextStep.branch) {
+          chooseSide = nextStep.branch;
+        } else if (nextStep.branch === 'LEFT') {
+          chooseSide = 'RIGHT';
+        } else if (nextStep.branch === 'RIGHT') {
+          chooseSide = 'LEFT';
+        } else if (nextStep.banana) {
+          chooseSide = nextStep.banana;
+        }
+
+        climbPlayer(state.p2, false, chooseSide);
+        scheduleAIMove();
+      }, interval);
+    }
+
+    // --- 12. 觸控與鍵盤輸入綁定 ---
+    els.btnJumpLeft.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      audio.unlock();
+      climbPlayer(state.p1, true, 'LEFT');
+    });
+
+    els.btnJumpRight.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      audio.unlock();
+      climbPlayer(state.p1, true, 'RIGHT');
+    });
+
+    // 點擊畫布任意左半邊或右半邊也能操作
+    els.gameCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.unlock();
+      const rect = els.gameCanvas.getBoundingClientRect();
+      const isLeft = (e.clientX - rect.left) < rect.width * 0.5;
+      climbPlayer(state.p1, true, isLeft ? 'LEFT' : 'RIGHT');
+    });
+
+    // 同機雙人分割模式上方 P2 按鈕
+    els.p2LeftBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      climbPlayer(state.p2, false, 'LEFT');
+    });
+    els.p2RightBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      climbPlayer(state.p2, false, 'RIGHT');
+    });
+
+    // 電腦鍵盤方向鍵 ←/→ 或 A/D
+    window.addEventListener('keydown', (e) => {
+      if (!state.isRunning) return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        climbPlayer(state.p1, true, 'LEFT');
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        climbPlayer(state.p1, true, 'RIGHT');
+      }
+    });
+
+    // --- 13. HUD 更新與雙椰子樹 2D Canvas 繪製 ---
+    function updateHUD() {
+      els.hudP1Height.textContent = state.p1.height;
+      els.hudP2Height.textContent = state.p2.height;
+      els.hudComboText.textContent = state.p1.combo;
+
+      const p1Pct = Math.min(92, Math.max(2, (state.p1.height / GOAL_HEIGHT) * 92));
+      const p2Pct = Math.min(92, Math.max(2, (state.p2.height / GOAL_HEIGHT) * 92));
+      els.progP1Marker.style.left = `${p1Pct}%`;
+      els.progP2Marker.style.left = `${p2Pct}%`;
+      els.progP1Fill.style.width = `${Math.max(2, (state.p1.height / GOAL_HEIGHT) * 100)}%`;
+    }
+
+    const ctx = els.gameCanvas.getContext('2d');
+    function resizeCanvas() {
+      const rect = els.arenaContainer.getBoundingClientRect();
+      els.gameCanvas.width = rect.width;
+      els.gameCanvas.height = rect.height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function renderBattleCanvas(now) {
+      const w = els.gameCanvas.width;
+      const h = els.gameCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // 遠景叢林剪影山丘與白雲
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(w * 0.2, h * 0.14, 28, 0, Math.PI * 2);
+      ctx.arc(w * 0.27, h * 0.14, 34, 0, Math.PI * 2);
+      ctx.arc(w * 0.34, h * 0.15, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 中央分隔光線 (左側 60% 玩家主視角 / 右側 40% 對手即時視角)
+      const splitX = w * 0.6;
+      ctx.strokeStyle = 'rgba(6, 78, 59, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(splitX, 0);
+      ctx.lineTo(splitX, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 繪製左側玩家椰子樹 (佔 60% 寬度，中心在 w * 0.3)
+      drawCoconutTreeLane({
+        centerX: w * 0.3,
+        laneWidth: w * 0.6,
+        canvasH: h,
+        player: state.p1,
+        avatar: AVATARS[state.p1.avatarIdx],
+        isMain: true,
+        now
+      });
+
+      // 繪製右側對手椰子樹 (佔 40% 寬度，中心在 w * 0.8)
+      drawCoconutTreeLane({
+        centerX: w * 0.8,
+        laneWidth: w * 0.4,
+        canvasH: h,
+        player: state.p2,
+        avatar: state.p2.avatar,
+        isMain: false,
+        now
+      });
+    }
+
+    function drawCoconutTreeLane({ centerX, laneWidth, canvasH, player, avatar, isMain, now }) {
+      const trunkW = isMain ? 48 : 32;
+      const stepPx = isMain ? 66 : 52;
+      const baseMonkeyY = canvasH * (isMain ? 0.62 : 0.68);
+      const cameraY = player.visualY;
+
+      // 1. 繪製椰子樹幹與橫向樹皮紋理
+      const trunkGrad = ctx.createLinearGradient(centerX - trunkW / 2, 0, centerX + trunkW / 2, 0);
+      trunkGrad.addColorStop(0, '#78350f');
+      trunkGrad.addColorStop(0.5, '#b45309');
+      trunkGrad.addColorStop(1, '#78350f');
+      ctx.fillStyle = trunkGrad;
+      ctx.fillRect(centerX - trunkW / 2, 0, trunkW, canvasH);
+
+      // 樹幹節點橫紋
+      const startStep = Math.max(0, Math.floor(cameraY - 4));
+      const endStep = Math.min(GOAL_HEIGHT + 8, Math.ceil(cameraY + 12));
+
+      for (let i = startStep; i <= endStep; i++) {
+        const y = baseMonkeyY - (i - cameraY) * stepPx;
+
+        // 樹幹節紋
+        ctx.fillStyle = 'rgba(69, 26, 3, 0.45)';
+        ctx.fillRect(centerX - trunkW / 2, y + stepPx * 0.42, trunkW, 4);
+
+        // 100m 終點線橫幅與樹頂椰子葉
+        if (i === GOAL_HEIGHT) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(centerX - laneWidth * 0.44, y - 10, laneWidth * 0.88, 16);
+          ctx.fillStyle = '#064e3b';
+          ctx.font = `900 ${isMain ? 12 : 10}px "Noto Sans TC"`;
+          ctx.textAlign = 'center';
+          ctx.fillText('🏁 100m 終點線', centerX, y + 2);
+        }
+
+        const stepData = state.treeSteps[i];
+        if (!stepData) continue;
+
+        // 2. 繪製橫向樹枝與綠葉
+        if (stepData.branch) {
+          const isLeft = stepData.branch === 'LEFT';
+          const branchLen = laneWidth * 0.34;
+          const bx = isLeft ? (centerX - trunkW / 2 - branchLen) : (centerX + trunkW / 2);
+
+          // 木質樹枝
+          ctx.fillStyle = '#92400e';
+          ctx.beginPath();
+          ctx.roundRect(bx, y - 8, branchLen, 16, 8);
+          ctx.fill();
+
+          // 樹枝尖端熱帶綠葉
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath();
+          ctx.arc(isLeft ? bx + 8 : bx + branchLen - 8, y - 4, isMain ? 14 : 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. 繪製金香蕉道具
+        if (stepData.banana) {
+          const isLeft = stepData.banana === 'LEFT';
+          const bananaX = centerX + (isLeft ? -trunkW * 1.15 : trunkW * 1.15);
+          ctx.font = `${isMain ? 26 : 19}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🍌', bananaX, y);
+        }
+      }
+
+      // 4. 繪製猴子選手
+      const monkeyOffsetX = (player.side === 'LEFT' ? -1 : 1) * (trunkW * 0.92);
+      const mx = centerX + monkeyOffsetX;
+      const my = baseMonkeyY;
+      const isStunned = now < player.stunnedUntil;
+      const isFever = player.combo >= 10;
+
+      // Fever 金色光環
+      if (isFever && !isStunned) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.38)';
+        ctx.beginPath();
+        ctx.arc(mx, my, isMain ? 30 : 21, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(mx, my);
+      if (isStunned) {
+        ctx.rotate(Math.sin(now * 0.03) * 0.35);
+      }
+      ctx.font = `${isMain ? 42 : 28}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(avatar, 0, 0);
+
+      // 眩暈旋轉星星
+      if (isStunned) {
+        ctx.font = `${isMain ? 18 : 13}px sans-serif`;
+        const starAngle = now * 0.01;
+        ctx.fillText('💫', Math.cos(starAngle) * 18, -22 + Math.sin(starAngle) * 5);
+      }
+      ctx.restore();
+
+      // 對手被芭蕉葉遮蔽提示標籤
+      if (!isMain && now < player.leafUntil) {
+        ctx.fillStyle = 'rgba(22, 163, 74, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(centerX - laneWidth * 0.42, my - 65, laneWidth * 0.84, 34, 12);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 11px "Noto Sans TC"';
+        ctx.textAlign = 'center';
+        ctx.fillText('🍃 視線受阻中', centerX, my - 44);
+      }
+    }
+
+    // --- 14. 結束比賽與結算畫面 ---
+    function stopAllLoops() {
+      clearInterval(state.matchIntervalId);
+      clearTimeout(state.aiTimeoutId);
+      cancelAnimationFrame(state.animFrameId);
+    }
+
+    function finishMatch() {
+      if (!state.isRunning) return;
+      state.isRunning = false;
+      stopAllLoops();
+      els.appShell.classList.remove('animate-fever-screen');
+      els.bananaLeafOverlay.classList.add('hidden');
+
+      const h1 = state.p1.height;
+      const h2 = state.p2.height;
+      const elapsedSec = Math.max(1, MATCH_SECONDS - state.timeLeft);
+
+      els.resP1Avatar.textContent = AVATARS[state.p1.avatarIdx];
+      els.resP1Name.textContent = state.p1.name;
+      els.resP1Height.textContent = h1;
+
+      els.resP2Avatar.textContent = state.p2.avatar;
+      els.resP2Name.textContent = state.p2.name;
+      els.resP2Height.textContent = h2;
+
+      els.resMaxCombo.textContent = state.p1.maxCombo;
+      els.resBananas.textContent = state.p1.bananas;
+      els.resTimeUsed.textContent = `${elapsedSec}s`;
+
+      if (h1 > h2) {
+        els.resBadge.textContent = 'VICTORY • 榮耀登頂';
+        els.resTitle.textContent = '👑 叢林猴王誕生！';
+        els.resSubtitle.textContent = h1 >= GOAL_HEIGHT
+          ? `僅用 ${elapsedSec} 秒率先衝上 100m 樹頂！`
+          : `以 ${h1}m 領先對手 ${h2}m 獲得勝利！`;
+        audio.win();
+      } else if (h1 < h2) {
+        els.resBadge.textContent = 'DEFEAT • 惜敗一步';
+        els.resTitle.textContent = '🍌 差一點就追上了！';
+        els.resSubtitle.textContent = `${state.p2.name} 爬到了 ${h2}m，按再戰一局討回來！`;
+      } else {
+        els.resBadge.textContent = 'DRAW • 勢均力敵';
+        els.resTitle.textContent = '🤝 平手！雙猴並駕齊驅';
+        els.resSubtitle.textContent = `雙方同時停在 ${h1}m 高度！`;
+        audio.win();
+      }
+
+      showScreen('result');
+    }
+
+    els.rematchBtn.addEventListener('click', () => {
+      audio.unlock();
+      audio.jump();
+      const newSeed = Date.now();
+      state.treeSteps = generateTreeSteps(newSeed);
+      if (state.mode === 'online') {
+        broadcastRoomEvent('REMATCH', { seed: newSeed });
+      }
+      startCountdown();
+    });
+
+    els.backLobbyBtn.addEventListener('click', () => {
+      detachRoomListener();
+      state.roomCode = '';
+      showScreen('lobby');
+    });
+  </script>
+</body>
+</html>
