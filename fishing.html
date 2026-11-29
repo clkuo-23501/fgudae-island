@@ -831,7 +831,7 @@
             updateStudentBindUI();
             try {
                 const url = `${APPS_SCRIPT_URL}?action=getFishingDex&studentId=${encodeURIComponent(studentSession.fullId)}&t=${Date.now()}`;
-                const res = await fetch(url);
+                const res = await fetch(url, { cache: 'no-store' });
                 const data = await res.json();
                 if (data && data.status === 'ok' && data.records) {
                     const merged = Object.assign({}, game.records);
@@ -858,8 +858,10 @@
                     if (!document.getElementById('dex-modal').classList.contains('hidden')) {
                         renderDexModal();
                     }
+                    studentSession.syncState = 'synced';
+                } else {
+                    studentSession.syncState = 'error';
                 }
-                studentSession.syncState = 'synced';
             } catch (e) {
                 studentSession.syncState = 'error';
             }
@@ -2856,6 +2858,31 @@
         updateTensionUI(18);
         syncControlsUI();
         requestAnimationFrame(renderFrame);
+
+        // 當手機瀏覽器從背景切回、或透過上一頁/下一頁返回此頁面時，重新同步學號與雲端圖鑑
+        function resyncFishingSessionAndDex() {
+            const prevSid = studentSession.fullId;
+            readMainIslandSession();
+            if (studentSession.role === 'student' && studentSession.fullId) {
+                if (studentSession.fullId !== prevSid) {
+                    applyStudentRecords(studentSession.fullId);
+                }
+                updateStudentBindUI();
+                updateDexBadge();
+                loadCloudFishingDex();
+            } else {
+                studentSession.syncState = 'guest';
+                game.records = {};
+                updateStudentBindUI();
+                updateDexBadge();
+            }
+        }
+        window.addEventListener('pageshow', resyncFishingSessionAndDex);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                resyncFishingSessionAndDex();
+            }
+        });
     </script>
 </body>
 </html>
