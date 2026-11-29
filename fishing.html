@@ -35,6 +35,7 @@
 
     .catch-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
     .catch-name { font-size: 19px; font-weight: 800; color: #fff; }
+    .new-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #f59e0b; color: #111827; font-size: 11px; font-weight: 800; vertical-align: middle; }
     .catch-rarity { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
     .catch-sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 8px; }
     .catch-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
@@ -43,6 +44,7 @@
     .metric-val { font-size: 15px; font-weight: 800; color: #38bdf8; }
     .catch-desc { font-size: 12px; line-height: 1.4; color: #cbd5e1; }
     .guest-hint { margin-top: 7px; padding: 5px 8px; border-radius: 8px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.32); color: #fbbf24; font-size: 11px; text-align: center; }
+    .saved-hint { margin-top: 7px; padding: 5px 8px; border-radius: 8px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.32); color: #34d399; font-size: 11px; text-align: center; }
 
     .bottom-controls { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; pointer-events: none; }
     .steer-btn { pointer-events: auto; display: none; align-items: center; justify-content: center; height: 52px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(15, 23, 36, 0.88); color: #f8fafc; font-size: 13.5px; font-weight: 700; cursor: pointer; }
@@ -58,13 +60,16 @@
     .modal-title { font-size: 16px; font-weight: 800; }
     .close-btn { appearance: none; border: none; background: rgba(255,255,255,0.12); color: #f8fafc; width: 30px; height: 30px; border-radius: 999px; font-size: 15px; cursor: pointer; }
     .modal-body { padding: 14px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-    .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .dex-summary { display: flex; justify-content: space-between; align-items: center; background: rgba(30, 41, 59, 0.65); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px; color: #cbd5e1; }
+    .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
     .dex-item { background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px; text-align: center; }
     .dex-item.locked { opacity: 0.45; }
     .dex-canvas { width: 100%; height: 72px; display: block; margin-bottom: 4px; }
     .dex-fish-name { font-size: 13.5px; font-weight: 700; }
-    .dex-fish-sub { font-size: 11px; color: #94a3b8; }
-    .input-field { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15, 23, 42, 0.95); color: #fff; font-size: 15px; margin: 10px 0 14px; user-select: text; -webkit-user-select: text; }
+    .dex-fish-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .dex-fish-record { font-size: 11px; color: #38bdf8; font-weight: 700; margin-top: 4px; }
+    .input-field { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15, 23, 42, 0.95); color: #fff; font-size: 15px; margin: 10px 0 8px; user-select: text; -webkit-user-select: text; }
+    .err-msg { color: #f87171; font-size: 12px; margin-bottom: 10px; display: none; }
   </style>
 </head>
 <body>
@@ -92,7 +97,7 @@
 
   <section class="catch-card" id="catchCard">
     <div class="catch-header">
-      <h2 class="catch-name" id="catchName">大頭白姑魚</h2>
+      <h2 class="catch-name"><span id="catchName">大頭白姑魚</span><span class="new-tag" id="newFishBadge" style="display:none;">NEW 新圖鑑</span></h2>
       <span class="catch-rarity" id="catchRarity">常見魚種</span>
     </div>
     <div class="catch-sub" id="catchSub">Pennahia macrocephalus · 俗稱：帕頭仔 / 加網</div>
@@ -102,6 +107,7 @@
     </div>
     <p class="catch-desc" id="catchDesc">頭部比例較大且圓鈍，全身散發淡金黃色珍珠光澤。</p>
     <div class="guest-hint" id="guestHint">💡 訪客模式僅本次暫存，點上方「綁定學號」可永久留存圖鑑</div>
+    <div class="saved-hint" id="savedHint" style="display:none;">✅ 已自動寫入學號圖鑑存檔，下次登入可繼續累積不同魚種</div>
   </section>
 
   <footer class="bottom-controls">
@@ -116,7 +122,13 @@
         <div class="modal-title">台灣洄遊與溪海魚類圖鑑（<span id="modalDexCount">0/12</span>）</div>
         <button class="close-btn" id="closeDexBtn">✕</button>
       </div>
-      <div class="modal-body"><div class="dex-grid" id="dexGrid"></div></div>
+      <div class="modal-body">
+        <div class="dex-summary">
+          <span id="dexOwnerLabel">身分：訪客模式（未綁定學號）</span>
+          <span id="dexTotalCaught">累計釣獲：0 尾</span>
+        </div>
+        <div class="dex-grid" id="dexGrid"></div>
+      </div>
     </div>
   </div>
 
@@ -127,9 +139,10 @@
         <button class="close-btn" id="closeBindBtn">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">輸入學號後，釣獲的魚種圖鑑與最高紀錄將自動保存在此裝置瀏覽器中，並與主島帳號同步。</p>
-        <input type="text" class="input-field" id="studentIdInput" placeholder="例如：11323501" maxlength="20" />
-        <button class="main-action-btn" id="confirmBindBtn" style="width: 100%; max-width: none;">確認綁定</button>
+        <p style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">輸入學號（7～10 碼英數字）後，釣獲的魚種圖鑑、尾數與最大體型將永久保存在此裝置中。</p>
+        <input type="text" class="input-field" id="studentIdInput" placeholder="例如：113175105" maxlength="12" />
+        <div class="err-msg" id="bindErrMsg">⚠️ 請輸入 7 到 10 碼英數字學號</div>
+        <button class="main-action-btn" id="confirmBindBtn" style="width: 100%; max-width: none;">確認綁定並同步圖鑑</button>
       </div>
     </div>
   </div>
@@ -138,71 +151,120 @@
     (function () {
       var safeStore = {
         mem: {},
-        get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return this.mem[k] || null; } },
-        set: function (k, v) { this.mem[k] = v; try { window.localStorage.setItem(k, v); } catch (e) {} }
+        get: function (k) {
+          try {
+            var v = window.localStorage.getItem(k);
+            if (v !== null) return v;
+            return window.sessionStorage.getItem(k);
+          } catch (e) {
+            return this.mem[k] || null;
+          }
+        },
+        set: function (k, v) {
+          this.mem[k] = v;
+          try { window.localStorage.setItem(k, v); } catch (e) {}
+          try { window.sessionStorage.setItem(k, v); } catch (e) {}
+        }
       };
 
-      // 自動從網址參數或主島 localStorage 同步學號
+      // 1. 自動從網址參數、document.referrer 或主島 localStorage 同步學號
       function syncStudentIdFromIsland() {
+        var foundId = '';
+
+        // (A) 優先檢查目前網址參數 ?id= / ?studentId= / ?sid= / ?user=
         try {
           var params = new URLSearchParams(window.location.search);
           var urlId = params.get('id') || params.get('studentId') || params.get('sid') || params.get('user');
-          if (urlId && urlId.trim()) {
-            var cleanUrlId = urlId.trim();
-            safeStore.set('fgu_fishing_id', cleanUrlId);
-            return cleanUrlId;
-          }
+          if (urlId && urlId.trim()) foundId = urlId.trim();
         } catch (e) {}
 
-        var candidateKeys = [
-          'fgu_fishing_id',
-          'studentId',
-          'student_id',
-          'fgu_student_id',
-          'island_student_id',
-          'fgudae_student_id',
-          'userId',
-          'user_id',
-          'loginId',
-          'currentUser'
-        ];
+        // (B) 若是從主島跳轉過來，檢查來源網址 (document.referrer) 是否有帶學號參數
+        if (!foundId && document.referrer) {
+          try {
+            var refUrl = new URL(document.referrer);
+            var refId = refUrl.searchParams.get('id') || refUrl.searchParams.get('studentId') || refUrl.searchParams.get('sid');
+            if (refId && refId.trim()) foundId = refId.trim();
+          } catch (e) {}
+        }
 
-        for (var i = 0; i < candidateKeys.length; i++) {
-          var val = safeStore.get(candidateKeys[i]);
-          if (val && val.trim()) {
-            var trimmed = val.trim();
-            if (trimmed.charAt(0) === '{') {
-              try {
-                var obj = JSON.parse(trimmed);
-                var parsedId = obj.studentId || obj.id || obj.account || obj.userId;
-                if (parsedId) {
-                  var finalId = String(parsedId).trim();
-                  safeStore.set('fgu_fishing_id', finalId);
-                  return finalId;
-                }
-              } catch (e) {}
-            } else {
-              safeStore.set('fgu_fishing_id', trimmed);
-              return trimmed;
+        // (C) 掃描同網域 localStorage / sessionStorage 所有可能存放主島學號的鍵值
+        if (!foundId) {
+          var candidateKeys = [
+            'fgudae_current_student_id',
+            'fgu_fishing_id',
+            'studentId',
+            'student_id',
+            'fgu_student_id',
+            'island_student_id',
+            'fgudae_student_id',
+            'userId',
+            'user_id',
+            'loginId',
+            'currentUser'
+          ];
+          for (var i = 0; i < candidateKeys.length; i++) {
+            var val = safeStore.get(candidateKeys[i]);
+            if (val && val.trim()) {
+              var trimmed = val.trim();
+              if (trimmed.charAt(0) === '{') {
+                try {
+                  var obj = JSON.parse(trimmed);
+                  var parsed = obj.studentId || obj.id || obj.account || obj.userId;
+                  if (parsed) { foundId = String(parsed).trim(); break; }
+                } catch (e) {}
+              } else {
+                foundId = trimmed;
+                break;
+              }
             }
           }
         }
-        return '';
+
+        if (foundId) {
+          safeStore.set('fgudae_current_student_id', foundId);
+          safeStore.set('fgu_fishing_id', foundId);
+          safeStore.set('studentId', foundId);
+        }
+        return foundId;
       }
 
-      function getDexStorageKey(sid) {
-        return sid ? ('fgu_fishing_dex_' + sid) : 'fgu_fishing_dex';
+      // 2. 依學號讀寫詳細圖鑑存檔：{ records: { fishId: { count, maxLen, maxKg } }, updatedAt }
+      function getDexKey(sid) {
+        return sid ? ('fgudae_fishing_dex_' + sid) : 'fgudae_fishing_dex_guest';
       }
 
-      function loadCaughtIds(sid) {
+      function loadDexData(sid) {
+        var data = { records: {} };
         try {
-          var raw = safeStore.get(getDexStorageKey(sid)) || safeStore.get('fgu_fishing_dex');
+          var raw = safeStore.get(getDexKey(sid));
           if (raw) {
-            var arr = JSON.parse(raw);
-            if (Array.isArray(arr)) return arr;
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.records) {
+              data = parsed;
+            } else if (Array.isArray(parsed)) {
+              // 相容舊版陣列格式
+              parsed.forEach(function (id) {
+                data.records[id] = { count: 1, maxLen: 0, maxKg: 0 };
+              });
+            }
           }
         } catch (e) {}
-        return [];
+        return data;
+      }
+
+      function saveDexData(sid, dexData) {
+        dexData.updatedAt = new Date().toISOString();
+        safeStore.set(getDexKey(sid), JSON.stringify(dexData));
+        // 同步寫一份摘要供主島讀取顯示
+        if (sid) {
+          var unlockedCount = Object.keys(dexData.records).length;
+          safeStore.set('fgudae_fishing_summary_' + sid, JSON.stringify({
+            studentId: sid,
+            unlocked: unlockedCount,
+            total: FISH_DB.length,
+            updatedAt: dexData.updatedAt
+          }));
+        }
       }
 
       var FISH_DB = [
@@ -226,8 +288,10 @@
         bobberX: 0.5, bobberY: 0.54, waitTimer: 0, biteTimer: 0,
         tension: 14, distance: 28, maxDistance: 28, fishX: 0, fishTargetX: 0,
         reelAngle: 0, reeling: false, steerDir: 0,
-        activeFish: null, activeLen: 0, activeWeight: 0,
-        studentId: initialSid, caughtIds: loadCaughtIds(initialSid), time: 0
+        activeFish: null, activeLen: 0, activeWeight: 0, isNewUnlock: false,
+        studentId: initialSid,
+        dexData: loadDexData(initialSid),
+        time: 0
       };
 
       var canvas = document.getElementById('gameCanvas');
@@ -270,15 +334,19 @@
       }
 
       function syncUI() {
-        document.getElementById('dexCount').textContent = state.caughtIds.length + '/' + FISH_DB.length;
-        document.getElementById('modalDexCount').textContent = state.caughtIds.length + '/' + FISH_DB.length;
+        var unlockedCount = Object.keys(state.dexData.records).length;
+        document.getElementById('dexCount').textContent = unlockedCount + '/' + FISH_DB.length;
+        document.getElementById('modalDexCount').textContent = unlockedCount + '/' + FISH_DB.length;
+
         if (state.studentId) {
-          document.getElementById('userLabel').textContent = '學號 ' + state.studentId;
+          document.getElementById('userLabel').textContent = '🎓 學號 ' + state.studentId;
           document.getElementById('guestHint').style.display = 'none';
+          document.getElementById('savedHint').style.display = 'block';
           backIslandLink.href = 'https://clkuo-23501.github.io/fgudae-island/?id=' + encodeURIComponent(state.studentId);
         } else {
           document.getElementById('userLabel').textContent = '訪客（點此綁定學號）';
           document.getElementById('guestHint').style.display = 'block';
+          document.getElementById('savedHint').style.display = 'none';
           backIslandLink.href = 'https://clkuo-23501.github.io/fgudae-island/';
         }
 
@@ -317,18 +385,18 @@
         } else if (state.phase === 'SHOWCASE') {
           statusToast.textContent = '起魚成功！';
           mainActionBtn.textContent = '收下漁獲・繼續釣魚';
+          document.getElementById('newFishBadge').style.display = state.isNewUnlock ? 'inline-block' : 'none';
           catchCard.classList.add('visible');
           tensionWidget.classList.add('hidden-showcase');
           topHud.style.opacity = '0.35';
         }
       }
 
-      // 監聽同網域其他分頁或主島登入狀態變更
       window.addEventListener('storage', function () {
         var updatedId = syncStudentIdFromIsland();
         if (updatedId && updatedId !== state.studentId) {
           state.studentId = updatedId;
-          state.caughtIds = loadCaughtIds(updatedId);
+          state.dexData = loadDexData(updatedId);
           syncUI();
         }
       });
@@ -819,12 +887,27 @@
         ctx.restore();
       }
 
+      // 3. 起魚結算並將紀錄永久存入該學號的圖鑑中
       function completeCatch() {
         state.phase = 'SHOWCASE';
         var f = state.activeFish;
         var ratio = 0.2 + Math.random() * 0.8;
-        state.activeLen = (f.minLen + (f.maxLen - f.minLen) * ratio).toFixed(1);
-        state.activeWeight = (f.minKg + (f.maxKg - f.minKg) * ratio).toFixed(2);
+        var lenVal = Number((f.minLen + (f.maxLen - f.minLen) * ratio).toFixed(1));
+        var kgVal = Number((f.minKg + (f.maxKg - f.minKg) * ratio).toFixed(2));
+        state.activeLen = lenVal.toFixed(1);
+        state.activeWeight = kgVal.toFixed(2);
+
+        var rec = state.dexData.records[f.id];
+        if (!rec) {
+          state.isNewUnlock = true;
+          state.dexData.records[f.id] = { count: 1, maxLen: lenVal, maxKg: kgVal };
+        } else {
+          state.isNewUnlock = false;
+          rec.count = (rec.count || 1) + 1;
+          rec.maxLen = Math.max(rec.maxLen || 0, lenVal);
+          rec.maxKg = Math.max(rec.maxKg || 0, kgVal);
+        }
+        saveDexData(state.studentId, state.dexData);
 
         document.getElementById('catchName').textContent = f.name;
         document.getElementById('catchRarity').textContent = f.rarity;
@@ -833,11 +916,6 @@
         document.getElementById('catchWeight').textContent = state.activeWeight + ' kg';
         document.getElementById('catchDesc').textContent = f.desc;
 
-        if (state.caughtIds.indexOf(f.id) === -1) {
-          state.caughtIds.push(f.id);
-          safeStore.set(getDexStorageKey(state.studentId), JSON.stringify(state.caughtIds));
-          safeStore.set('fgu_fishing_dex', JSON.stringify(state.caughtIds));
-        }
         syncUI();
       }
 
@@ -852,9 +930,16 @@
         syncUI();
       }
 
+      // 優先提高尚未解鎖魚種的出現機率，幫助學生累積不一樣的魚
       function hookFish() {
         var pool = FISH_DB.filter(function (f) { return f.spot === state.spot; });
-        state.activeFish = pool[Math.floor(Math.random() * pool.length)];
+        var weightedPool = [];
+        pool.forEach(function (f) {
+          var isUncaught = !state.dexData.records[f.id];
+          var weight = isUncaught ? 3 : 1;
+          for (var w = 0; w < weight; w++) weightedPool.push(f);
+        });
+        state.activeFish = weightedPool[Math.floor(Math.random() * weightedPool.length)];
         state.phase = 'FIGHTING';
         state.tension = 36;
         state.fishX = (Math.random() - 0.5) * 0.6;
@@ -977,8 +1062,13 @@
       function renderDexModal() {
         var grid = document.getElementById('dexGrid');
         grid.innerHTML = '';
+        var totalFishCount = 0;
+
         FISH_DB.forEach(function (fish) {
-          var unlocked = state.caughtIds.indexOf(fish.id) !== -1;
+          var rec = state.dexData.records[fish.id];
+          var unlocked = !!rec;
+          if (unlocked) totalFishCount += (rec.count || 1);
+
           var item = document.createElement('div');
           item.className = 'dex-item ' + (unlocked ? '' : 'locked');
           var c = document.createElement('canvas');
@@ -993,6 +1083,7 @@
           var nameEl = document.createElement('div');
           nameEl.className = 'dex-fish-name';
           nameEl.textContent = unlocked ? fish.name : '？？？';
+
           var subEl = document.createElement('div');
           subEl.className = 'dex-fish-sub';
           subEl.textContent = unlocked ? fish.alias : ('出沒：' + (fish.spot === 'stream' ? '山谷溪潭' : fish.spot === 'coast' ? '岩岸磯釣' : '遠洋船釣'));
@@ -1000,27 +1091,70 @@
           item.appendChild(c);
           item.appendChild(nameEl);
           item.appendChild(subEl);
+
+          if (unlocked && rec.maxLen > 0) {
+            var recEl = document.createElement('div');
+            recEl.className = 'dex-fish-record';
+            recEl.textContent = '釣獲 ' + rec.count + ' 尾｜最大 ' + rec.maxLen + 'cm';
+            item.appendChild(recEl);
+          }
+
           grid.appendChild(item);
         });
+
+        document.getElementById('dexOwnerLabel').textContent = state.studentId
+          ? ('🎓 學號 ' + state.studentId + ' 專屬存檔')
+          : '🎒 訪客模式（未綁定學號）';
+        document.getElementById('dexTotalCaught').textContent = '累計釣獲：' + totalFishCount + ' 尾';
       }
 
-      document.getElementById('dexBtn').addEventListener('click', function () { renderDexModal(); document.getElementById('dexModal').classList.add('open'); });
-      document.getElementById('closeDexBtn').addEventListener('click', function () { document.getElementById('dexModal').classList.remove('open'); });
-      document.getElementById('bindBtn').addEventListener('click', function () { document.getElementById('studentIdInput').value = state.studentId; document.getElementById('bindModal').classList.add('open'); });
-      document.getElementById('closeBindBtn').addEventListener('click', function () { document.getElementById('bindModal').classList.remove('open'); });
+      document.getElementById('dexBtn').addEventListener('click', function () {
+        renderDexModal();
+        document.getElementById('dexModal').classList.add('open');
+      });
+      document.getElementById('closeDexBtn').addEventListener('click', function () {
+        document.getElementById('dexModal').classList.remove('open');
+      });
+
+      document.getElementById('bindBtn').addEventListener('click', function () {
+        document.getElementById('studentIdInput').value = state.studentId;
+        document.getElementById('bindErrMsg').style.display = 'none';
+        document.getElementById('bindModal').classList.add('open');
+      });
+      document.getElementById('closeBindBtn').addEventListener('click', function () {
+        document.getElementById('bindModal').classList.remove('open');
+      });
       document.getElementById('confirmBindBtn').addEventListener('click', function () {
         var newSid = document.getElementById('studentIdInput').value.trim();
-        state.studentId = newSid;
-        safeStore.set('fgu_fishing_id', newSid);
-        if (newSid) {
-          safeStore.set('studentId', newSid);
-          var existing = loadCaughtIds(newSid);
-          state.caughtIds.forEach(function (id) {
-            if (existing.indexOf(id) === -1) existing.push(id);
-          });
-          state.caughtIds = existing;
-          safeStore.set(getDexStorageKey(newSid), JSON.stringify(state.caughtIds));
+        var errEl = document.getElementById('bindErrMsg');
+        if (!/^[A-Za-z0-9]{7,10}$/.test(newSid)) {
+          errEl.style.display = 'block';
+          return;
         }
+        errEl.style.display = 'none';
+
+        // 合併訪客期間剛釣到的魚到該學號的永久圖鑑中
+        var targetDex = loadDexData(newSid);
+        var currentRecs = state.dexData.records;
+        Object.keys(currentRecs).forEach(function (fid) {
+          var src = currentRecs[fid];
+          var dst = targetDex.records[fid];
+          if (!dst) {
+            targetDex.records[fid] = { count: src.count, maxLen: src.maxLen, maxKg: src.maxKg };
+          } else {
+            dst.count += src.count;
+            dst.maxLen = Math.max(dst.maxLen, src.maxLen);
+            dst.maxKg = Math.max(dst.maxKg, src.maxKg);
+          }
+        });
+
+        state.studentId = newSid;
+        state.dexData = targetDex;
+        safeStore.set('fgudae_current_student_id', newSid);
+        safeStore.set('fgu_fishing_id', newSid);
+        safeStore.set('studentId', newSid);
+        saveDexData(newSid, state.dexData);
+
         document.getElementById('bindModal').classList.remove('open');
         syncUI();
       });
