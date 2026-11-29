@@ -133,4 +133,780 @@
       var safeStore = {
         mem: {},
         get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return this.mem[k] || null; } },
-        set: function
+        set: function (k, v) { this.mem[k] = v; try { window.localStorage.setItem(k, v); } catch (e) {} }
+      };
+
+      var FISH_DB = [
+        { id: 'terapon', spot: 'stream', name: '花身鯻', sci: 'Terapon jarbua', alias: '花身仔 / 三抓仔', rarity: '溪口常見', minLen: 18, maxLen: 32, minKg: 0.15, maxKg: 0.65, bodyTop: '#6b7268', bodyMid: '#d6dcd9', bodyBot: '#f8fafc', finColor: '#cbd5e1', pattern: 'terapon', desc: '體側具有三條向下彎曲的深褐色弧形縱帶，尾鰭帶有斜向黑紋，常見於河口與清澈溪潭。' },
+        { id: 'mullet', spot: 'stream', name: '鯔', sci: 'Mugil cephalus', alias: '烏魚 / 正烏', rarity: '洄遊名魚', minLen: 32, maxLen: 58, minKg: 0.55, maxKg: 2.4, bodyTop: '#334155', bodyMid: '#94a3b8', bodyBot: '#f1f5f9', finColor: '#64748b', pattern: 'mullet', desc: '頭部寬扁、眼覆透明脂肪眼瞼，體側銀灰帶細微縱紋，胸鰭基部具有明顯暗色斑點。' },
+        { id: 'croaker', spot: 'stream', name: '大頭白姑魚', sci: 'Pennahia macrocephalus', alias: '帕頭仔 / 加網', rarity: '常見魚種', minLen: 22, maxLen: 36, minKg: 0.25, maxKg: 0.85, bodyTop: '#8c7a4b', bodyMid: '#e5d7a3', bodyBot: '#fffbeb', finColor: '#eab308', pattern: 'croaker', desc: '頭部比例較大且圓鈍，全身散發淡金黃色珍珠光澤，背鰭與尾鰭呈暖黃色。' },
+        { id: 'pomfret', spot: 'stream', name: '刺鯧', sci: 'Psenopsis anomala', alias: '肉鯽仔 / 肉魚', rarity: '鮮美魚種', minLen: 16, maxLen: 26, minKg: 0.14, maxKg: 0.42, bodyTop: '#526071', bodyMid: '#cbd5e1', bodyBot: '#f8fafc', finColor: '#94a3b8', pattern: 'pomfret', desc: '體型卵圓側扁、吻部圓鈍，鰓蓋後上方有一枚醒目的圓形黑斑，鱗片細小易脫落。' },
+        { id: 'chub', spot: 'coast', name: '低鰭舵魚', sci: 'Kyphosus vaigiensis', alias: '白毛 / 開基', rarity: '磯釣目標', minLen: 28, maxLen: 52, minKg: 0.6, maxKg: 2.6, bodyTop: '#475569', bodyMid: '#94a3b8', bodyBot: '#e2e8f0', finColor: '#475569', pattern: 'chub', desc: '體呈橢圓形，銀灰底色上佈滿細密的金褐色水平縱紋，是岩岸磯釣客最喜愛的強力對手。' },
+        { id: 'grunter', spot: 'coast', name: '星雞魚', sci: 'Pomadasys kaakan', alias: '石鱸 / 雞仔魚', rarity: '岩岸佳餚', minLen: 25, maxLen: 48, minKg: 0.45, maxKg: 2.1, bodyTop: '#57534e', bodyMid: '#d6d3d1', bodyBot: '#fafaf9', finColor: '#78716c', pattern: 'grunter', desc: '銀灰色體側上半部排列著整齊的深褐色星點橫斑，背鰭棘強硬，拉竿力道十足。' },
+        { id: 'seabream', spot: 'coast', name: '黃背牙鯛', sci: 'Dentex hypselosomus', alias: '赤鯮 / 連子鯛', rarity: '高級魚種', minLen: 24, maxLen: 40, minKg: 0.35, maxKg: 1.35, bodyTop: '#e11d48', bodyMid: '#fb7185', bodyBot: '#fff1f2', finColor: '#f43f5e', pattern: 'seabream', desc: '全身呈現喜氣的粉橘紅色澤，背部沿背鰭基底帶有一抹亮麗金黃色寬帶。' },
+        { id: 'scad', spot: 'coast', name: '吉打副葉鰺', sci: 'Alepes djedaba', alias: '瓜仔魚 / 花鯧', rarity: '沿岸洄遊', minLen: 20, maxLen: 34, minKg: 0.18, maxKg: 0.68, bodyTop: '#2563eb', bodyMid: '#cbd5e1', bodyBot: '#ffffff', finColor: '#facc15', pattern: 'scad', desc: '流線紡錘形銀白魚身，鰓蓋後上緣鑲嵌一枚鮮明黑星圓斑，尾鰭呈亮麗黃色。' },
+        { id: 'trevally', spot: 'ocean', name: '巴布亞鰺', sci: 'Caranx papuensis', alias: '點甘 / 瓜仔', rarity: '外海掠食', minLen: 36, maxLen: 68, minKg: 0.9, maxKg: 4.5, bodyTop: '#0f766e', bodyMid: '#cbd5e1', bodyBot: '#f8fafc', finColor: '#eab308', pattern: 'trevally', desc: '體側散落大小不一的不規則黑色小斑點，尾鰭下葉呈鮮明黃綠色，爆發力極強。' },
+        { id: 'gt', spot: 'ocean', name: '浪人鰺', sci: 'Caranx ignobilis', alias: '牛港鰺 / 牛港瓜仔', rarity: '夢幻巨物', minLen: 65, maxLen: 125, minKg: 4.5, maxKg: 26.0, bodyTop: '#334155', bodyMid: '#94a3b8', bodyBot: '#e2e8f0', finColor: '#475569', pattern: 'gt', desc: '頭部輪廓陡峭渾圓、體格厚實強悍，尾柄兩側具堅硬稜鱗，是海洋路亞與船釣的頂級目標。' },
+        { id: 'mahi', spot: 'ocean', name: '鬼頭刀', sci: 'Coryphaena hippurus', alias: '飛烏虎 / 鱰魚', rarity: '黑潮獵手', minLen: 60, maxLen: 118, minKg: 2.8, maxKg: 14.5, bodyTop: '#0284c7', bodyMid: '#22c55e', bodyBot: '#fde047', finColor: '#0ea5e9', pattern: 'mahi', desc: '額頭高聳如刀，體色閃耀電光藍綠與金黃光澤，體側點綴寶藍色星點，躍水能力驚人。' },
+        { id: 'tuna', spot: 'ocean', name: '黃鰭鮪魚', sci: 'Thunnus albacares', alias: '串仔 / 黃鰭鮪', rarity: '遠洋傳說', minLen: 75, maxLen: 145, minKg: 6.5, maxKg: 35.0, bodyTop: '#1e3a8a', bodyMid: '#64748b', bodyBot: '#f1f5f9', finColor: '#facc15', pattern: 'tuna', desc: '完美流體力學魚雷身型，第二背鰭與臀鰭延伸成鮮黃色長鐮刀狀，尾柄具整排黃色小離鰭。' }
+      ];
+
+      var savedCaught = [];
+      try { var raw = safeStore.get('fgu_fishing_dex'); if (raw) savedCaught = JSON.parse(raw); } catch (e) { savedCaught = []; }
+
+      var state = {
+        spot: 'stream', phase: 'IDLE', charge: 0, castProgress: 0,
+        bobberX: 0.5, bobberY: 0.54, waitTimer: 0, biteTimer: 0,
+        tension: 14, distance: 28, maxDistance: 28, fishX: 0, fishTargetX: 0,
+        reelAngle: 0, reeling: false, steerDir: 0,
+        activeFish: null, activeLen: 0, activeWeight: 0,
+        studentId: safeStore.get('fgu_fishing_id') || '', caughtIds: savedCaught, time: 0
+      };
+
+      var canvas = document.getElementById('gameCanvas');
+      var ctx = canvas.getContext('2d');
+      var gaugeCanvas = document.getElementById('gaugeCanvas');
+      var gCtx = gaugeCanvas.getContext('2d');
+      var topHud = document.getElementById('topHud');
+      var statusToast = document.getElementById('statusToast');
+      var tensionWidget = document.getElementById('tensionWidget');
+      var catchCard = document.getElementById('catchCard');
+      var mainActionBtn = document.getElementById('mainActionBtn');
+      var steerLeftBtn = document.getElementById('steerLeftBtn');
+      var steerRightBtn = document.getElementById('steerRightBtn');
+
+      var W = 390, H = 844, DPR = 1;
+      function resize() {
+        W = window.innerWidth || document.documentElement.clientWidth || 390;
+        H = window.innerHeight || document.documentElement.clientHeight || 844;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function drawRoundedRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      function syncUI() {
+        document.getElementById('dexCount').textContent = state.caughtIds.length + '/' + FISH_DB.length;
+        document.getElementById('modalDexCount').textContent = state.caughtIds.length + '/' + FISH_DB.length;
+        if (state.studentId) {
+          document.getElementById('userLabel').textContent = '學號 ' + state.studentId;
+          document.getElementById('guestHint').style.display = 'none';
+        } else {
+          document.getElementById('userLabel').textContent = '訪客（點此綁定學號）';
+          document.getElementById('guestHint').style.display = 'block';
+        }
+
+        statusToast.classList.remove('bite');
+        mainActionBtn.classList.remove('warning', 'danger');
+        steerLeftBtn.classList.remove('show');
+        steerRightBtn.classList.remove('show');
+        catchCard.classList.remove('visible');
+        tensionWidget.classList.remove('hidden-showcase');
+        topHud.style.opacity = '1';
+
+        if (state.phase === 'IDLE') {
+          statusToast.textContent = '按住下方按鈕或水面蓄力拋竿';
+          mainActionBtn.textContent = '拋竿垂釣';
+        } else if (state.phase === 'CHARGING') {
+          statusToast.textContent = '蓄力拋竿中… ' + Math.round(state.charge * 100) + '%';
+          mainActionBtn.textContent = '放開拋出！';
+          mainActionBtn.classList.add('warning');
+        } else if (state.phase === 'CASTING') {
+          statusToast.textContent = '釣組飛向標點中…';
+          mainActionBtn.textContent = '拋投中…';
+        } else if (state.phase === 'WAITING') {
+          statusToast.textContent = '觀察浮標水波，等待魚群就餌…';
+          mainActionBtn.textContent = '收回釣線';
+        } else if (state.phase === 'BITE') {
+          statusToast.textContent = '魚上鉤了！立即點擊揚竿！';
+          statusToast.classList.add('bite');
+          mainActionBtn.textContent = '立即揚竿！';
+          mainActionBtn.classList.add('danger');
+        } else if (state.phase === 'FIGHTING') {
+          statusToast.textContent = '剩餘距離 ' + state.distance.toFixed(1) + ' m｜注意張力紅區';
+          mainActionBtn.textContent = state.reeling ? '捲線收竿中…' : '按住捲線！';
+          if (state.tension > 72) mainActionBtn.classList.add('danger');
+          steerLeftBtn.classList.add('show');
+          steerRightBtn.classList.add('show');
+        } else if (state.phase === 'SHOWCASE') {
+          statusToast.textContent = '起魚成功！';
+          mainActionBtn.textContent = '收下漁獲・繼續釣魚';
+          catchCard.classList.add('visible');
+          tensionWidget.classList.add('hidden-showcase');
+          topHud.style.opacity = '0.35';
+        }
+      }
+
+      function drawTensionGauge() {
+        var cx = 120, cy = 120;
+        gCtx.clearRect(0, 0, 240, 240);
+        gCtx.save();
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, 80, 0, Math.PI * 2);
+        gCtx.fillStyle = 'rgba(15, 23, 36, 0.86)';
+        gCtx.fill();
+        gCtx.lineWidth = 2;
+        gCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        gCtx.stroke();
+
+        var totalSegs = 18;
+        var activeSegs = Math.max(1, Math.round((state.tension / 100) * totalSegs));
+        var startA = Math.PI * 0.65, endA = Math.PI * 1.95;
+        var stepA = (endA - startA) / totalSegs;
+
+        for (var i = 0; i < totalSegs; i++) {
+          var a0 = startA + i * stepA + 0.025;
+          var a1 = startA + (i + 1) * stepA - 0.025;
+          var ratio = i / (totalSegs - 1);
+          var col = ratio > 0.72 ? '#ef4444' : (ratio > 0.45 ? '#f59e0b' : '#10b981');
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, 96, a0, a1);
+          gCtx.lineWidth = 17;
+          gCtx.strokeStyle = i < activeSegs ? col : 'rgba(148, 163, 184, 0.2)';
+          gCtx.stroke();
+        }
+
+        gCtx.strokeStyle = '#cbd5e1';
+        gCtx.lineWidth = 3;
+        gCtx.lineCap = 'round';
+        gCtx.beginPath();
+        gCtx.moveTo(cx + 3, cy - 42);
+        gCtx.lineTo(cx + 3, cy - 26);
+        gCtx.arc(cx - 2, cy - 26, 5, 0, Math.PI, false);
+        gCtx.lineTo(cx - 7, cy - 30);
+        gCtx.stroke();
+
+        var pct = Math.round(state.tension);
+        gCtx.fillStyle = pct > 75 ? '#f87171' : (pct > 50 ? '#fbbf24' : '#34d399');
+        gCtx.font = '800 34px -apple-system, sans-serif';
+        gCtx.textAlign = 'center';
+        gCtx.textBaseline = 'middle';
+        gCtx.fillText(pct + '%', cx, cy + 8);
+        gCtx.fillStyle = '#94a3b8';
+        gCtx.font = '700 13px -apple-system, sans-serif';
+        gCtx.fillText('TENSION', cx, cy + 36);
+        gCtx.restore();
+      }
+
+      function renderRealisticFish(c, fish, lengthPx, isVertical) {
+        c.save();
+        if (isVertical) c.rotate(-Math.PI / 2);
+
+        var L = lengthPx;
+        var H_body = L * (fish.pattern === 'pomfret' ? 0.46 : (fish.pattern === 'tuna' || fish.pattern === 'mahi' ? 0.28 : 0.33));
+
+        c.fillStyle = fish.finColor;
+        c.beginPath();
+        c.moveTo(-L * 0.44, 0);
+        c.lineTo(-L * 0.62, -H_body * 0.65);
+        c.quadraticCurveTo(-L * 0.53, 0, -L * 0.62, H_body * 0.65);
+        c.closePath();
+        c.fill();
+
+        c.beginPath();
+        c.moveTo(-L * 0.05, -H_body * 0.44);
+        c.quadraticCurveTo(L * 0.08, -H_body * 0.88, L * 0.22, -H_body * 0.42);
+        c.closePath();
+        c.fill();
+
+        c.beginPath();
+        c.moveTo(-L * 0.34, -H_body * 0.32);
+        c.quadraticCurveTo(-L * 0.24, -H_body * 0.65, -L * 0.14, -H_body * 0.4);
+        c.closePath();
+        c.fill();
+
+        c.beginPath();
+        c.moveTo(-L * 0.32, H_body * 0.32);
+        c.quadraticCurveTo(-L * 0.2, H_body * 0.66, -L * 0.08, H_body * 0.42);
+        c.closePath();
+        c.fill();
+
+        var grad = c.createLinearGradient(0, -H_body * 0.5, 0, H_body * 0.5);
+        grad.addColorStop(0, fish.bodyTop);
+        grad.addColorStop(0.48, fish.bodyMid);
+        grad.addColorStop(1, fish.bodyBot);
+
+        c.beginPath();
+        c.moveTo(L * 0.5, 0);
+        c.quadraticCurveTo(L * 0.28, -H_body * 0.55, -L * 0.08, -H_body * 0.48);
+        c.quadraticCurveTo(-L * 0.35, -H_body * 0.36, -L * 0.47, -H_body * 0.14);
+        c.lineTo(-L * 0.47, H_body * 0.14);
+        c.quadraticCurveTo(-L * 0.35, H_body * 0.36, -L * 0.08, H_body * 0.48);
+        c.quadraticCurveTo(L * 0.28, H_body * 0.55, L * 0.5, 0);
+        c.closePath();
+        c.fillStyle = grad;
+        c.fill();
+
+        c.save();
+        c.clip();
+        c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        c.lineWidth = 1;
+        var step = Math.max(7, L * 0.045);
+        for (var sx = -L * 0.42; sx < L * 0.25; sx += step) {
+          for (var sy = -H_body * 0.45; sy < H_body * 0.45; sy += step * 0.85) {
+            c.beginPath();
+            c.arc(sx + ((Math.round(sy / step) % 2) * step * 0.5), sy, step * 0.52, -0.7, 0.7);
+            c.stroke();
+          }
+        }
+
+        if (fish.pattern === 'terapon') {
+          c.strokeStyle = '#3f2e21';
+          c.lineWidth = Math.max(3, L * 0.022);
+          for (var b = 0; b < 3; b++) {
+            c.beginPath();
+            c.moveTo(-L * 0.36, -H_body * (0.28 - b * 0.11));
+            c.quadraticCurveTo(L * 0.02, -H_body * (0.04 - b * 0.14), L * 0.28, -H_body * (0.34 - b * 0.12));
+            c.stroke();
+          }
+        } else if (fish.pattern === 'seabream') {
+          c.fillStyle = 'rgba(250, 204, 21, 0.72)';
+          c.fillRect(-L * 0.35, -H_body * 0.48, L * 0.62, H_body * 0.18);
+        } else if (fish.pattern === 'scad' || fish.pattern === 'pomfret') {
+          c.fillStyle = '#0f172a';
+          c.beginPath();
+          c.arc(L * 0.22, -H_body * 0.12, L * 0.032, 0, Math.PI * 2);
+          c.fill();
+        } else if (fish.pattern === 'grunter' || fish.pattern === 'trevally' || fish.pattern === 'mahi') {
+          c.fillStyle = fish.pattern === 'mahi' ? '#1d4ed8' : 'rgba(30, 41, 59, 0.65)';
+          for (var i = 0; i < 18; i++) {
+            var dx = -L * 0.32 + ((i * 19) % 55) * 0.01 * L;
+            var dy = -H_body * 0.32 + ((i * 31) % 45) * 0.01 * H_body;
+            c.beginPath();
+            c.arc(dx, dy, Math.max(2, L * 0.012), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
+        c.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(L * 0.24, 0, H_body * 0.36, -0.85, 0.85);
+        c.stroke();
+        c.restore();
+
+        var eyeX = L * 0.35, eyeY = -H_body * 0.12, eyeR = Math.max(4.5, L * 0.036);
+        c.fillStyle = '#fef08a';
+        c.beginPath();
+        c.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#090d16';
+        c.beginPath();
+        c.arc(eyeX, eyeY, eyeR * 0.58, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(eyeX + eyeR * 0.22, eyeY - eyeR * 0.22, eyeR * 0.22, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function drawScene() {
+        var horizonY = H * 0.48;
+        if (state.spot === 'stream') {
+          var sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+          sky.addColorStop(0, '#64748b');
+          sky.addColorStop(1, '#334155');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, horizonY);
+
+          var rockGradL = ctx.createLinearGradient(0, 0, W * 0.45, horizonY);
+          rockGradL.addColorStop(0, '#475569');
+          rockGradL.addColorStop(0.5, '#64748b');
+          rockGradL.addColorStop(1, '#334155');
+          ctx.fillStyle = rockGradL;
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(W * 0.34, 0); ctx.lineTo(W * 0.42, horizonY); ctx.lineTo(0, horizonY);
+          ctx.closePath();
+          ctx.fill();
+
+          var rockGradR = ctx.createLinearGradient(W * 0.55, 0, W, horizonY);
+          rockGradR.addColorStop(0, '#475569');
+          rockGradR.addColorStop(0.6, '#78716c');
+          rockGradR.addColorStop(1, '#292524');
+          ctx.fillStyle = rockGradR;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.54, 0); ctx.lineTo(W, 0); ctx.lineTo(W, horizonY); ctx.lineTo(W * 0.48, horizonY);
+          ctx.closePath();
+          ctx.fill();
+
+          var wfX = W * 0.28, wfW = Math.max(36, W * 0.08);
+          var wfGrad = ctx.createLinearGradient(wfX, 0, wfX + wfW, 0);
+          wfGrad.addColorStop(0, 'rgba(226, 232, 240, 0.85)');
+          wfGrad.addColorStop(0.5, '#ffffff');
+          wfGrad.addColorStop(1, 'rgba(203, 213, 225, 0.85)');
+          ctx.fillStyle = wfGrad;
+          ctx.fillRect(wfX, horizonY * 0.14, wfW * 0.86, horizonY * 0.44);
+          ctx.fillRect(wfX - wfW * 0.08, horizonY * 0.56, wfW * 1.08, horizonY * 0.44);
+
+          var bushX = W * 0.5, bushY = horizonY * 0.78;
+          var bushColors = ['#15803d', '#16a34a', '#22c55e', '#4ade80'];
+          for (var b = 0; b < 16; b++) {
+            var bx = bushX + Math.sin(b * 2.1) * (W * 0.08);
+            var by = bushY - (b % 5) * 16 + Math.cos(b) * 8;
+            ctx.fillStyle = bushColors[b % bushColors.length];
+            ctx.beginPath();
+            ctx.arc(bx, by, 16 + (b % 4) * 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          var waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+          waterGrad.addColorStop(0, '#115e59');
+          waterGrad.addColorStop(0.45, '#134e4a');
+          waterGrad.addColorStop(1, '#0f3d3e');
+          ctx.fillStyle = waterGrad;
+          ctx.fillRect(0, horizonY, W, H - horizonY);
+
+          for (var p = 0; p < 20; p++) {
+            var px = ((p * 173) % 100) * 0.01 * W;
+            var py = horizonY + 35 + ((p * 97) % 100) * 0.01 * (H - horizonY - 50);
+            ctx.fillStyle = p % 2 === 0 ? 'rgba(15, 23, 42, 0.24)' : 'rgba(148, 163, 184, 0.16)';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 20 + (p % 3) * 8, 9 + (p % 2) * 4, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          var rocks = [{ x: W * 0.22, y: horizonY + 30, rx: 40, ry: 18 }, { x: W * 0.76, y: horizonY + 24, rx: 34, ry: 15 }];
+          for (var r = 0; r < rocks.length; r++) {
+            var rk = rocks[r];
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(rk.x, rk.y + 7, rk.rx * 1.25, rk.ry * 0.68, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.ellipse(rk.x, rk.y, rk.rx, rk.ry, 0, Math.PI, 0);
+            ctx.lineTo(rk.x + rk.rx, rk.y + 5);
+            ctx.lineTo(rk.x - rk.rx, rk.y + 5);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (state.spot === 'coast') {
+          var skyC = ctx.createLinearGradient(0, 0, 0, horizonY);
+          skyC.addColorStop(0, '#38bdf8');
+          skyC.addColorStop(1, '#bae6fd');
+          ctx.fillStyle = skyC;
+          ctx.fillRect(0, 0, W, horizonY);
+
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.moveTo(W * 0.62, horizonY); ctx.lineTo(W * 0.76, horizonY - 34); ctx.lineTo(W, horizonY - 22); ctx.lineTo(W, horizonY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(W * 0.78, horizonY - 56, 8, 24);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(W * 0.78, horizonY - 56, 8, 6);
+
+          var sea = ctx.createLinearGradient(0, horizonY, 0, H);
+          sea.addColorStop(0, '#0284c7');
+          sea.addColorStop(0.5, '#0369a1');
+          sea.addColorStop(1, '#0f766e');
+          ctx.fillStyle = sea;
+          ctx.fillRect(0, horizonY, W, H - horizonY);
+        } else {
+          var skyO = ctx.createLinearGradient(0, 0, 0, horizonY);
+          skyO.addColorStop(0, '#1d4ed8');
+          skyO.addColorStop(1, '#93c5fd');
+          ctx.fillStyle = skyO;
+          ctx.fillRect(0, 0, W, horizonY);
+
+          var ocean = ctx.createLinearGradient(0, horizonY, 0, H);
+          ocean.addColorStop(0, '#1e3a8a');
+          ocean.addColorStop(0.5, '#172554');
+          ocean.addColorStop(1, '#0f172a');
+          ctx.fillStyle = ocean;
+          ctx.fillRect(0, horizonY, W, H - horizonY);
+        }
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1.5;
+        for (var w = 0; w < 16; w++) {
+          var wy = horizonY + 16 + w * ((H - horizonY) / 16);
+          var wx = ((w * 137 + state.time * (22 + (w % 4) * 8)) % (W + 160)) - 80;
+          var ww = 38 + (w % 5) * 16;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.lineTo(wx + ww, wy);
+          ctx.stroke();
+        }
+      }
+
+      function drawBobberAndLine(rodTipX, rodTipY) {
+        if (state.phase === 'IDLE' || state.phase === 'CHARGING' || state.phase === 'SHOWCASE') return;
+        var bx = W * state.bobberX + (state.phase === 'FIGHTING' ? state.fishX * W * 0.22 : 0);
+        var bobOffset = (state.phase === 'BITE') ? Math.sin(state.time * 28) * 8 : Math.sin(state.time * 3.5) * 2.5;
+        var by = H * state.bobberY + bobOffset;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(rodTipX, rodTipY);
+        if (state.phase === 'FIGHTING') ctx.lineTo(bx, by);
+        else ctx.quadraticCurveTo((rodTipX + bx) * 0.5, Math.max(rodTipY, by) + 18, bx, by);
+        ctx.stroke();
+
+        var rippleR = 10 + ((state.time * (state.phase === 'BITE' ? 45 : 14)) % 24);
+        ctx.strokeStyle = state.phase === 'BITE' ? 'rgba(248, 113, 113, 0.78)' : 'rgba(255, 255, 255, 0.48)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 3, rippleR, rippleR * 0.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(bx, by - 3, 5, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(bx, by - 3, 5, 0, Math.PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawFirstPersonRod() {
+        if (state.phase === 'SHOWCASE') return;
+        var isPortrait = H > W;
+        var scale = isPortrait ? 0.84 : 1.0;
+        var baseX = W * (isPortrait ? 0.82 : 0.84);
+        var baseY = H - (isPortrait ? 82 : 24);
+
+        var swayX = Math.sin(state.time * 1.8) * 4 + state.steerDir * 24 + state.fishX * 18;
+        var bend = state.phase === 'FIGHTING' ? (24 + state.tension * 0.45) : (state.phase === 'CHARGING' ? -18 * state.charge : 4);
+        var tipX = W * 0.54 + swayX * 1.6;
+        var tipY = H * 0.51 + bend;
+
+        drawBobberAndLine(tipX, tipY);
+
+        ctx.save();
+        var midX = (baseX + tipX) * 0.52;
+        var midY = (baseY + tipY) * 0.52 - bend * 0.4;
+
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 8 * scale;
+        ctx.beginPath();
+        ctx.moveTo(baseX, baseY);
+        ctx.quadraticCurveTo(midX, midY, (midX + tipX) * 0.5, (midY + tipY) * 0.5);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo((midX + tipX) * 0.5, (midY + tipY) * 0.5);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 14 * scale;
+        ctx.beginPath();
+        ctx.moveTo(baseX + 18, baseY + 24);
+        ctx.lineTo(baseX - 28, baseY - 36);
+        ctx.stroke();
+
+        var reelX = baseX - 24 * scale, reelY = baseY - 26 * scale;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(reelX, reelY, 20 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#bef264';
+        ctx.fillRect(reelX - 11 * scale, reelY - 12 * scale, 16 * scale, 22 * scale);
+
+        var crankX = reelX - 24 * scale + Math.cos(state.reelAngle) * 12 * scale;
+        var crankY = reelY + 6 * scale + Math.sin(state.reelAngle) * 12 * scale;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(reelX - 8 * scale, reelY);
+        ctx.lineTo(crankX, crankY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#eab68b';
+        ctx.beginPath();
+        ctx.ellipse(crankX - 8 * scale, crankY + 12 * scale, 16 * scale, 22 * scale, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e0a97d';
+        ctx.beginPath();
+        ctx.ellipse(baseX + 8 * scale, baseY - 10 * scale, 18 * scale, 24 * scale, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawShowcaseCatch() {
+        if (state.phase !== 'SHOWCASE' || !state.activeFish) return;
+        var isPortrait = H > W;
+        var centerX = W * 0.5;
+        var gripTopY = isPortrait ? Math.max(115, H * 0.16) : Math.max(85, H * 0.14);
+        var maxAvailableH = isPortrait ? (H * 0.36) : (H * 0.56);
+        var fishLength = Math.min(maxAvailableH, Math.max(150, H * 0.33));
+        var swing = Math.sin(state.time * 2.4) * 0.045;
+
+        ctx.save();
+        ctx.translate(centerX, gripTopY);
+
+        ctx.fillStyle = '#eab68b';
+        ctx.beginPath();
+        ctx.moveTo(140, -36);
+        ctx.quadraticCurveTo(55, -24, 16, -6);
+        ctx.lineTo(14, 24);
+        ctx.quadraticCurveTo(60, 14, 150, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        drawRoundedRect(ctx, -12, -26, 24, 54, 8);
+        ctx.fill();
+
+        ctx.fillStyle = '#dfa477';
+        for (var f = 0; f < 4; f++) {
+          drawRoundedRect(ctx, -15, -12 + f * 9, 28, 7, 3.5);
+          ctx.fill();
+        }
+
+        ctx.rotate(swing);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 28);
+        ctx.lineTo(0, 48);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 56, 11, Math.PI * 0.75, Math.PI * 0.25, false);
+        ctx.stroke();
+
+        var fishCenterY = 60 + fishLength * 0.5;
+        ctx.save();
+        ctx.translate(0, fishCenterY);
+        renderRealisticFish(ctx, state.activeFish, fishLength, true);
+        ctx.restore();
+
+        var dropY = 60 + fishLength + ((state.time * 75) % 34);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+        ctx.beginPath();
+        ctx.arc(0, dropY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function completeCatch() {
+        state.phase = 'SHOWCASE';
+        var f = state.activeFish;
+        var ratio = 0.2 + Math.random() * 0.8;
+        state.activeLen = (f.minLen + (f.maxLen - f.minLen) * ratio).toFixed(1);
+        state.activeWeight = (f.minKg + (f.maxKg - f.minKg) * ratio).toFixed(2);
+
+        document.getElementById('catchName').textContent = f.name;
+        document.getElementById('catchRarity').textContent = f.rarity;
+        document.getElementById('catchSub').textContent = f.sci + ' · 俗稱：' + f.alias;
+        document.getElementById('catchLen').textContent = state.activeLen + ' cm';
+        document.getElementById('catchWeight').textContent = state.activeWeight + ' kg';
+        document.getElementById('catchDesc').textContent = f.desc;
+
+        if (state.caughtIds.indexOf(f.id) === -1) {
+          state.caughtIds.push(f.id);
+          safeStore.set('fgu_fishing_dex', JSON.stringify(state.caughtIds));
+        }
+        syncUI();
+      }
+
+      function releaseCast() {
+        state.phase = 'CASTING';
+        state.castProgress = 0;
+        var distRatio = 0.35 + state.charge * 0.65;
+        state.bobberX = 0.46 + (Math.random() - 0.5) * 0.14;
+        state.bobberY = 0.68 - distRatio * 0.18;
+        state.maxDistance = Math.round(14 + state.charge * 22);
+        state.distance = state.maxDistance;
+        syncUI();
+      }
+
+      function hookFish() {
+        var pool = FISH_DB.filter(function (f) { return f.spot === state.spot; });
+        state.activeFish = pool[Math.floor(Math.random() * pool.length)];
+        state.phase = 'FIGHTING';
+        state.tension = 36;
+        state.fishX = (Math.random() - 0.5) * 0.6;
+        state.fishTargetX = -state.fishX;
+        state.reeling = false;
+        syncUI();
+      }
+
+      var lastTs = performance.now();
+      function loop(now) {
+        var dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        state.time += dt;
+
+        if (state.phase === 'CHARGING') {
+          state.charge = Math.min(1, state.charge + dt * 0.95);
+          statusToast.textContent = '蓄力拋竿中… ' + Math.round(state.charge * 100) + '%';
+        } else if (state.phase === 'CASTING') {
+          state.castProgress += dt * 2.4;
+          if (state.castProgress >= 1) {
+            state.phase = 'WAITING';
+            state.waitTimer = 1.6 + Math.random() * 2.4;
+            syncUI();
+          }
+        } else if (state.phase === 'WAITING') {
+          state.waitTimer -= dt;
+          if (state.waitTimer <= 0) {
+            state.phase = 'BITE';
+            state.biteTimer = 3.2;
+            syncUI();
+          }
+        } else if (state.phase === 'BITE') {
+          state.biteTimer -= dt;
+          if (state.biteTimer <= 0) {
+            state.phase = 'WAITING';
+            state.waitTimer = 2.0 + Math.random() * 2.0;
+            syncUI();
+          }
+        } else if (state.phase === 'FIGHTING') {
+          if (Math.random() < dt * 1.4) state.fishTargetX = (Math.random() - 0.5) * 1.5;
+          state.fishX += (state.fishTargetX - state.fishX) * dt * 1.8;
+
+          var pullForce = 14 + Math.abs(state.fishX) * 12;
+          var steerCounter = (state.steerDir * state.fishX < 0) ? -10 : 0;
+
+          if (state.reeling) {
+            state.reelAngle += dt * 16;
+            state.tension += (24 + pullForce * 0.45 + steerCounter) * dt;
+            if (state.tension < 86) state.distance = Math.max(0, state.distance - dt * 6.8);
+          } else {
+            state.tension = Math.max(12, state.tension - (26 - steerCounter * 0.5) * dt);
+            state.distance = Math.min(state.maxDistance + 4, state.distance + dt * 1.1);
+          }
+
+          if (state.tension >= 100) {
+            state.phase = 'IDLE';
+            state.tension = 14;
+            statusToast.textContent = '張力過高斷線了！適時放開捲線卸力';
+            mainActionBtn.textContent = '重新拋竿';
+            steerLeftBtn.classList.remove('show');
+            steerRightBtn.classList.remove('show');
+          } else if (state.distance <= 0) {
+            completeCatch();
+          } else {
+            statusToast.textContent = '剩餘距離 ' + state.distance.toFixed(1) + ' m｜注意張力紅區';
+            mainActionBtn.classList.toggle('danger', state.tension > 72);
+          }
+        }
+
+        drawScene();
+        drawFirstPersonRod();
+        drawShowcaseCatch();
+        drawTensionGauge();
+        requestAnimationFrame(loop);
+      }
+
+      function handlePressStart(e) {
+        if (e.target && e.target.closest && (e.target.closest('.top-hud') || e.target.closest('.modal-backdrop') || e.target.closest('.catch-card') || e.target.closest('.steer-btn'))) return;
+        if (state.phase === 'IDLE') { state.phase = 'CHARGING'; state.charge = 0.15; syncUI(); }
+        else if (state.phase === 'WAITING') { state.phase = 'IDLE'; state.tension = 14; syncUI(); }
+        else if (state.phase === 'BITE') { hookFish(); }
+        else if (state.phase === 'FIGHTING') { state.reeling = true; syncUI(); }
+        else if (state.phase === 'SHOWCASE' && e.target === mainActionBtn) { state.phase = 'IDLE'; state.tension = 14; syncUI(); }
+      }
+
+      function handlePressEnd() {
+        if (state.phase === 'CHARGING') releaseCast();
+        else if (state.phase === 'FIGHTING' && state.reeling) { state.reeling = false; syncUI(); }
+      }
+
+      mainActionBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); handlePressStart(e); });
+      canvas.addEventListener('pointerdown', handlePressStart);
+      window.addEventListener('pointerup', handlePressEnd);
+      window.addEventListener('pointercancel', handlePressEnd);
+
+      steerLeftBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); state.steerDir = -1; });
+      steerRightBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); state.steerDir = 1; });
+      window.addEventListener('pointerup', function () { state.steerDir = 0; });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.steerDir = -1;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') state.steerDir = 1;
+        if (e.code === 'Space' && !e.repeat) handlePressStart({ target: mainActionBtn });
+      });
+      window.addEventListener('keyup', function (e) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowRight' || e.code === 'KeyD') state.steerDir = 0;
+        if (e.code === 'Space') handlePressEnd();
+      });
+
+      document.querySelectorAll('[data-spot]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-spot]').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          state.spot = btn.getAttribute('data-spot');
+          if (state.phase !== 'IDLE') { state.phase = 'IDLE'; state.tension = 14; }
+          syncUI();
+        });
+      });
+
+      function renderDexModal() {
+        var grid = document.getElementById('dexGrid');
+        grid.innerHTML = '';
+        FISH_DB.forEach(function (fish) {
+          var unlocked = state.caughtIds.indexOf(fish.id) !== -1;
+          var item = document.createElement('div');
+          item.className = 'dex-item ' + (unlocked ? '' : 'locked');
+          var c = document.createElement('canvas');
+          c.width = 240; c.height = 120; c.className = 'dex-canvas';
+          var fCtx = c.getContext('2d');
+          fCtx.save();
+          fCtx.translate(125, 62);
+          if (!unlocked) fCtx.filter = 'brightness(0.15)';
+          renderRealisticFish(fCtx, fish, 150, false);
+          fCtx.restore();
+
+          var nameEl = document.createElement('div');
+          nameEl.className = 'dex-fish-name';
+          nameEl.textContent = unlocked ? fish.name : '？？？';
+          var subEl = document.createElement('div');
+          subEl.className = 'dex-fish-sub';
+          subEl.textContent = unlocked ? fish.alias : ('出沒：' + (fish.spot === 'stream' ? '山谷溪潭' : fish.spot === 'coast' ? '岩岸磯釣' : '遠洋船釣'));
+
+          item.appendChild(c);
+          item.appendChild(nameEl);
+          item.appendChild(subEl);
+          grid.appendChild(item);
+        });
+      }
+
+      document.getElementById('dexBtn').addEventListener('click', function () { renderDexModal(); document.getElementById('dexModal').classList.add('open'); });
+      document.getElementById('closeDexBtn').addEventListener('click', function () { document.getElementById('dexModal').classList.remove('open'); });
+      document.getElementById('bindBtn').addEventListener('click', function () { document.getElementById('studentIdInput').value = state.studentId; document.getElementById('bindModal').classList.add('open'); });
+      document.getElementById('closeBindBtn').addEventListener('click', function () { document.getElementById('bindModal').classList.remove('open'); });
+      document.getElementById('confirmBindBtn').addEventListener('click', function () {
+        state.studentId = document.getElementById('studentIdInput').value.trim();
+        safeStore.set('fgu_fishing_id', state.studentId);
+        document.getElementById('bindModal').classList.remove('open');
+        syncUI();
+      });
+
+      syncUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
