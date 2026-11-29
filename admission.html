@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>佛光大學 應用經濟學系｜116學年度學士班招生資訊網</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC 與 Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            fguBlue: '#1e3a8a',
+            fguDark: '#0f172a',
+            fguGold: '#f59e0b',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 自訂動態漸層背景與玻璃擬態樣式 */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .hero-gradient {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #1d4ed8 100%);
+      position: relative;
+    }
+
+    /* 背景動態光暈裝飾 */
+    .blob-glow {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(70px);
+      opacity: 0.45;
+      pointer-events: none;
+      animation: floatBlob 12s infinite alternate ease-in-out;
+    }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0px, 0px) scale(1); }
+      100% { transform: translate(25px, -20px) scale(1.08); }
+    }
+
+    /* 半透明玻璃擬態卡片 (Glassmorphism) */
+    .glass-panel {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25);
+    }
+
+    .glass-subcard {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    /* 自訂捲軸美化 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(226, 232, 240, 0.5);
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(30, 58, 138, 0.3);
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(30, 58, 138, 0.55);
+    }
+
+    /* 平滑捲動 */
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-900">
+
+  <!-- 頂部 Hero 與半透明當月行事曆區塊 -->
+  <header id="top-calendar-section" class="hero-gradient pb-16 pt-8 md:pt-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <!-- 幾何視覺光暈元素 -->
+    <div class="blob-glow bg-amber-400 w-72 h-72 -top-12 -right-12"></div>
+    <div class="blob-glow bg-sky-400 w-96 h-96 top-40 -left-24" style="animation-delay: -5s;"></div>
+    <div class="blob-glow bg-indigo-500 w-80 h-80 bottom-0 right-1/4" style="animation-delay: -2s;"></div>
+
+    <!-- 細微網格線條紋理 -->
+    <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+    <div class="max-w-6xl mx-auto relative z-10">
+      <!-- 系所標題與品牌識別 -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-amber-300 text-xs sm:text-sm font-semibold tracking-wide mb-3 backdrop-blur-md">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+            <span>FO GUANG UNIVERSITY · DEPARTMENT OF APPLIED ECONOMICS</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
+            佛光大學 應用經濟學系
+            <span class="block sm:inline-block sm:ml-2 text-amber-400 font-extrabold">116學年度學士班招生資訊</span>
+          </h1>
+          <p class="text-blue-100/90 text-sm sm:text-base mt-2 max-w-2xl">
+            掌握財務金融與國際商務雙軌趨勢，即時查詢「申請入學」與「分發入學」重要日程與佛大專屬時程。
+          </p>
+        </div>
+
+        <!-- 系統今日日期提示標籤 -->
+        <div class="flex items-center gap-2.5 bg-slate-900/45 border border-white/20 backdrop-blur-md px-4 py-2.5 rounded-2xl text-white self-start md:self-auto">
+          <div class="p-2 bg-amber-400/20 text-amber-300 rounded-xl">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] text-blue-200 uppercase tracking-wider">系統今日日期</div>
+            <div id="today-display" class="text-sm font-bold tracking-wide">載入中...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- A. 半透明玻璃擬態當月行事曆與該月招生事項（左右雙欄卡片） -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 lg:p-8">
+        <!-- 關鍵招生月份快速跳轉列（手機版採用多行自動換行設計，確保 8 個月份完整顯示不裁切） -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-5 mb-6 border-b border-slate-300/60">
+          <div class="flex items-center gap-2 text-slate-700 text-xs sm:text-sm font-bold shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+            <span>關鍵招生月份快選：</span>
+          </div>
+          <div id="quick-month-buttons" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <!-- 由 JS 動態生成快速跳轉按鈕 -->
+          </div>
+        </div>
+
+        <!-- 左右雙欄主體 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          
+          <!-- 左欄：半透明當月月曆區 (佔 7 欄) -->
+          <div class="lg:col-span-7 glass-subcard rounded-2xl p-3.5 sm:p-6 shadow-sm">
+            <!-- 月曆控制標頭 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <h2 id="calendar-month-title" class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+                  115年 11月 (2026)
+                </h2>
+                <p id="calendar-month-subtitle" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">
+                  點擊日曆日期可篩選右側對應招生事項
+                </p>
+              </div>
+              <div class="flex items-center gap-1 sm:gap-1.5 ml-auto">
+                <button id="prev-month-btn" title="上個月" aria-label="上個月" class="p-2 sm:p-2.5 rounded-xl bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-900 border border-slate-200/80 shadow-sm transition active:scale-95">
+                  <i data-lucide="chevron-left" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
+                <button id="reset-today-btn" class="px-2.5 sm:px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95 whitespace-nowrap">
+                  回到本月
+                </button>
+                <button id="next-month-btn" title="下個月" aria-label="下個月" class="p-2 sm:p-2.5 rounded-xl bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-900 border border-slate-200/80 shadow-sm transition active:scale-95">
+                  <i data-lucide="chevron-right" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 星期標題列 -->
+            <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-500 pb-2 mb-2 border-b border-slate-200/80">
+              <div class="text-rose-500">日</div>
+              <div>一</div>
+              <div>二</div>
+              <div>三</div>
+              <div>四</div>
+              <div>五</div>
+              <div class="text-blue-600">六</div>
+            </div>
+
+            <!-- 日期格子網格 -->
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5">
+              <!-- 由 JS 動態生成日期格子 -->
+            </div>
+
+            <!-- 圖例說明 -->
+            <div class="mt-5 pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 text-[11px] sm:text-xs text-slate-600">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span class="inline-flex items-center gap-1.5 font-medium">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0"></span>
+                  學測 / 分科測驗
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-medium">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block shrink-0"></span>
+                  申請入學時程
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-medium">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block shrink-0"></span>
+                  分發入學時程
+                </span>
+              </div>
+              <button id="clear-day-filter-btn" class="hidden text-blue-700 hover:text-blue-900 font-bold underline py-1">
+                顯示全月事項
+              </button>
+            </div>
+          </div>
+
+          <!-- 右欄：當月相關招生事項列表 (佔 5 欄；手機版取消固定高度，讓所有事項自然展開完整閱讀) -->
+          <div class="lg:col-span-5 glass-subcard rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col h-full lg:min-h-[380px]">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200/80">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-blue-900 text-amber-400 flex items-center justify-center shadow-sm shrink-0">
+                  <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 id="monthly-events-title" class="text-base sm:text-lg font-extrabold text-slate-900">
+                    當月招生重要事項
+                  </h3>
+                  <p id="monthly-events-count" class="text-xs text-slate-500">同步顯示該月所有招生節點</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 事項動態容器（手機版完整展開，桌面版維持舒適捲動高度） -->
+            <div id="monthly-events-list" class="space-y-3 lg:overflow-y-auto lg:max-h-[420px] lg:pr-1 custom-scrollbar flex-1">
+              <!-- 由 JS 動態渲染事項卡片或無事項提示 -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區：入學管道切換按鈕與時程時間軸 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20 pb-16">
+    
+    <!-- B. 中間主要操作區：入學管道切換按鈕 (Tab) -->
+    <div class="bg-white rounded-3xl p-2 sm:p-3 shadow-xl border border-slate-200/80 max-w-2xl mx-auto mb-8">
+      <div class="grid grid-cols-2 gap-2 sm:gap-3" role="tablist">
+        <button 
+          id="tab-apply" 
+          role="tab" 
+          aria-selected="true"
+          onclick="switchTrack('apply')"
+          class="group relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 py-3 sm:py-4 px-2.5 sm:px-4 rounded-2xl font-black text-sm sm:text-lg transition-all duration-200 bg-blue-900 text-white shadow-lg shadow-blue-900/25">
+          <span class="p-2 rounded-xl bg-amber-400 text-slate-900 transition-transform group-hover:scale-105">
+            <i data-lucide="file-check-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </span>
+          <div class="text-center sm:text-left">
+            <div>申請入學</div>
+            <div class="text-[11px] font-medium text-blue-200 leading-tight mt-0.5">含學測與佛大二階</div>
+          </div>
+        </button>
+
+        <button 
+          id="tab-distribution" 
+          role="tab" 
+          aria-selected="false"
+          onclick="switchTrack('distribution')"
+          class="group relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 py-3 sm:py-4 px-2.5 sm:px-4 rounded-2xl font-black text-sm sm:text-lg transition-all duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70">
+          <span class="p-2 rounded-xl bg-white text-slate-600 shadow-sm transition-transform group-hover:scale-105">
+            <i data-lucide="compass" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </span>
+          <div class="text-center sm:text-left">
+            <div>分發入學</div>
+            <div class="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">含分科與志願分發</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 申請入學專屬：「系網招生簡章與組別專區」快速連結卡片 -->
+    <section id="department-groups-banner" class="mb-10 transition-all duration-300">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 rounded-3xl p-5 sm:p-8 text-white shadow-xl border border-blue-800/60 relative overflow-hidden">
+        <!-- 裝飾幾何圓環 -->
+        <div class="absolute -right-10 -bottom-12 w-48 h-48 rounded-full border-[18px] border-amber-400/15 pointer-events-none"></div>
+        
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6 relative z-10">
+          <div class="max-w-xl">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold mb-2.5">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i>
+              <span>應用經濟學系 雙軌專業分組</span>
+            </div>
+            <h2 class="text-lg sm:text-2xl font-black tracking-tight">
+              系網招生簡章與組別專區
+            </h2>
+            <p class="text-blue-200 text-xs sm:text-sm mt-1.5 leading-relaxed">
+              報考申請入學請依志趣選擇組別，點擊下方按鈕可直接前往佛光大學應用經濟學系官方網頁查閱詳細審查資料準備指引與簡章規定：
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 shrink-0">
+            <!-- 財金組連結 -->
+            <a 
+              href="https://economy.fgu.edu.tw/zh_tw/recruitinfo/admiss1_3" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              class="group flex items-center justify-between gap-3 sm:gap-4 bg-white hover:bg-amber-50 text-slate-900 p-4 sm:p-5 rounded-2xl shadow-lg transition-all duration-200 hover:-translate-y-0.5 border-2 border-transparent hover:border-amber-400">
+              <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-900 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <i data-lucide="landmark" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] sm:text-xs font-bold text-blue-800">申請入學組別</div>
+                  <div class="text-base sm:text-lg font-black text-slate-900">財金組</div>
+                  <div class="text-xs text-slate-500">財務金融組官方專區</div>
+                </div>
+              </div>
+              <div class="w-8 h-8 rounded-full bg-slate-100 group-hover:bg-amber-400 text-slate-600 group-hover:text-slate-900 flex items-center justify-center shrink-0 transition-colors">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </div>
+            </a>
+
+            <!-- 國商組連結 -->
+            <a 
+              href="https://economy.fgu.edu.tw/zh_tw/recruitinfo/1qaz" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              class="group flex items-center justify-between gap-3 sm:gap-4 bg-white hover:bg-amber-50 text-slate-900 p-4 sm:p-5 rounded-2xl shadow-lg transition-all duration-200 hover:-translate-y-0.5 border-2 border-transparent hover:border-amber-400">
+              <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500 text-slate-900 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <i data-lucide="globe-2" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] sm:text-xs font-bold text-amber-700">申請入學組別</div>
+                  <div class="text-base sm:text-lg font-black text-slate-900">國商組</div>
+                  <div class="text-xs text-slate-500">國際商務組官方專區</div>
+                </div>
+              </div>
+              <div class="w-8 h-8 rounded-full bg-slate-100 group-hover:bg-amber-400 text-slate-600 group-hover:text-slate-900 flex items-center justify-center shrink-0 transition-colors">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C. 下方時程展示區：完整 116 學年度時程時間軸 -->
+    <section class="bg-white rounded-3xl p-4 sm:p-8 lg:p-10 shadow-xl border border-slate-200/80">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6 mb-6 sm:mb-8 border-b border-slate-200">
+        <div>
+          <div class="flex items-center gap-2 text-blue-900 font-bold text-xs sm:text-sm mb-1">
+            <i data-lucide="milestone" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            <span id="timeline-badge">116學年度 申請入學完整時程表</span>
+          </div>
+          <h2 id="timeline-heading" class="text-xl sm:text-3xl font-black text-slate-900">
+            申請入學全階段重要日程
+          </h2>
+        </div>
+
+        <!-- 佛大自訂標記說明 -->
+        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold self-start sm:self-auto">
+          <span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-xs font-black shrink-0">佛大自訂</span>
+          <span>代表佛光大學專屬自訂重要日程</span>
+        </div>
+      </div>
+
+      <!-- 時間軸動態渲染區 -->
+      <div id="timeline-container" class="space-y-8 sm:space-y-10">
+        <!-- 由 JS 依據選擇的管道動態渲染時間軸 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- D. 頁尾聯繫資訊 -->
+  <footer class="bg-slate-900 text-slate-300 border-t border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
+        <div class="md:col-span-6">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center font-black text-lg shrink-0">
+              佛光
+            </div>
+            <div>
+              <div class="text-white font-black text-base sm:text-lg">佛光大學 應用經濟學系</div>
+              <div class="text-xs text-slate-400">116學年度學士班招生資訊網</div>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md mt-3">
+            培養具備經濟分析、財務金融實務與國際商務視野之跨領域人才。歡迎有志青年加入佛光大學應用經濟學系！
+          </p>
+        </div>
+
+        <div class="md:col-span-6 space-y-3 text-xs sm:text-sm">
+          <h4 class="text-white font-bold text-base mb-3">佛光經濟招生諮詢資訊</h4>
+          <div class="flex items-start sm:items-center gap-3">
+            <i data-lucide="phone-call" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0"></i>
+            <span>招生諮詢專線：<a href="tel:03-9871000,23501" class="text-white font-semibold hover:text-amber-400 underline decoration-amber-400/50 underline-offset-4 transition">03-9871000 轉 23501</a></span>
+          </div>
+          <div class="flex items-start sm:items-center gap-3">
+            <i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0"></i>
+            <span>校址：262宜蘭縣礁溪鄉林尾路160號</span>
+          </div>
+          <div class="flex items-start sm:items-center gap-3">
+            <i data-lucide="globe" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0"></i>
+            <span class="break-all sm:break-normal">官方網站：<a href="https://www.fgu.edu.tw" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-medium">https://www.fgu.edu.tw</a> ｜ <a href="https://economy.fgu.edu.tw" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-medium">應用經濟學系系網</a></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs text-slate-400">
+        <div class="flex items-start sm:items-center gap-2 text-amber-400/90 font-medium">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5 sm:mt-0"></i>
+          <span>※ 各項考試及招生日期以 116 學年度各招生簡章正式公告為準。</span>
+        </div>
+        <div>© 2026-2027 佛光大學應用經濟學系 版權所有</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JavaScript 核心資料與互動邏輯 -->
+  <script>
+    /**
+     * 116學年度佛光大學應用經濟學系 完整招生時程結構化資料庫
+     * 民國115年 = 西元2026年；民國116年 = 西元2027年
+     * 星期幾已依據萬年曆精準核對
+     */
+    const ADMISSION_EVENTS = [
+      // === 學科能力測驗（前置考試，歸屬申請入學前置） ===
+      {
+        id: 'gsat-reg',
+        track: 'apply',
+        stage: '前置考試｜學科能力測驗',
+        category: 'exam', // exam | apply | distribution
+        categoryLabel: '學科能力測驗',
+        title: '學科能力測驗 報名',
+        rocDateText: '115/10/27(二) ~ 115/11/10(二)',
+        startDate: '2026-10-27',
+        endDate: '2026-11-10',
+        isFguCustom: false,
+        description: '大考中心受理116學年度學科能力測驗報名，請務必於期限內完成報名與繳費。'
+      },
+      {
+        id: 'gsat-exam',
+        track: 'apply',
+        stage: '前置考試｜學科能力測驗',
+        category: 'exam',
+        categoryLabel: '學科能力測驗',
+        title: '學科能力測驗 考試日期',
+        rocDateText: '116/01/22(五) ~ 116/01/24(日)',
+        startDate: '2027-01-22',
+        endDate: '2027-01-24',
+        isFguCustom: false,
+        description: '一連三天舉行學科能力測驗，作為大學申請入學第一階段檢定與篩選依據。'
+      },
+      {
+        id: 'gsat-score',
+        track: 'apply',
+        stage: '前置考試｜學科能力測驗',
+        category: 'exam',
+        categoryLabel: '學科能力測驗',
+        title: '公布學測成績（2/26寄發成績單）',
+        rocDateText: '116/02/25(四) 公布（2/26(五) 寄發）',
+        startDate: '2027-02-25',
+        endDate: '2027-02-26',
+        isFguCustom: false,
+        description: '大考中心公布學測成績並提供網路及電話語音查詢，隔日(2/26)寄發成績通知單。'
+      },
+
+      // === 申請入學各階段時程 ===
+      {
+        id: 'apply-reg',
+        track: 'apply',
+        stage: '第一階段｜報名與篩選',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '申請入學 繳費報名',
+        rocDateText: '116/03/22(一) ~ 116/03/24(三)',
+        startDate: '2027-03-22',
+        endDate: '2027-03-24',
+        isFguCustom: false,
+        description: '向大學甄選入學委員會辦理申請入學第一階段報名，每人至多可申請 6 個校系（組）。'
+      },
+      {
+        id: 'apply-stage1-result',
+        track: 'apply',
+        stage: '第一階段｜報名與篩選',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '公告第一階段篩選結果',
+        rocDateText: '116/03/30(二)',
+        startDate: '2027-03-30',
+        endDate: '2027-03-30',
+        isFguCustom: false,
+        description: '甄選委員會公告各校系第一階段篩選結果，通過篩選者即可參加第二階段指定項目甄試。'
+      },
+      {
+        id: 'apply-fgu-meetup',
+        track: 'apply',
+        stage: '第二階段｜佛大指定項目甄試',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '佛光大學申請入學第一階段見面會',
+        rocDateText: '116/04/03(六)',
+        startDate: '2027-04-03',
+        endDate: '2027-04-03',
+        isFguCustom: true,
+        fguNote: '佛大自訂活動',
+        description: '歡迎通過第一階段篩選的考生與家長蒞臨佛光大學，深入了解應用經濟學系（財金組/國商組）師資與學習資源。'
+      },
+      {
+        id: 'apply-stage2-reg',
+        track: 'apply',
+        stage: '第二階段｜佛大指定項目甄試',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '第二階段報名（佛大自訂期間）',
+        rocDateText: '116/03/31(三) ~ 116/05/05(三)',
+        startDate: '2027-03-31',
+        endDate: '2027-05-05',
+        isFguCustom: true,
+        fguNote: '佛大 3/31~5/5（全國期間 3/30~5/5）',
+        description: '請至佛光大學招生系統完成第二階段指定項目甄試報名與繳費手續。'
+      },
+      {
+        id: 'apply-portfolio',
+        track: 'apply',
+        stage: '第二階段｜佛大指定項目甄試',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '審查資料上傳（勾選）',
+        rocDateText: '116/04/29(四) ~ 116/05/05(三)',
+        startDate: '2027-04-29',
+        endDate: '2027-05-05',
+        isFguCustom: true,
+        fguNote: '佛大 4/29~5/5（大學自訂期間）',
+        description: '至甄選委員會系統勾選學習歷程檔案或上傳PDF審查資料，並務必執行「確認」送出。'
+      },
+      {
+        id: 'apply-interview',
+        track: 'apply',
+        stage: '第二階段｜佛大指定項目甄試',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '佛光大學第二階段指定項目甄試',
+        rocDateText: '116/05/14(五) ~ 116/05/15(六)',
+        startDate: '2027-05-14',
+        endDate: '2027-05-15',
+        isFguCustom: true,
+        fguNote: '佛大 5/14~5/15（全國期間 5/13~5/30）',
+        description: '舉辦佛光大學應用經濟學系第二階段指定項目甄試（詳細面試/甄試時間依系網公告為準）。'
+      },
+      {
+        id: 'apply-fgu-admit',
+        track: 'apply',
+        stage: '第三階段｜放榜與統一分發',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '佛光大學公告正備取名單',
+        rocDateText: '116/05/27(四) 前',
+        startDate: '2027-05-27',
+        endDate: '2027-05-27',
+        isFguCustom: true,
+        fguNote: '佛大 5/27 前（全國期限 5/31 前）',
+        description: '佛光大學正式公告116學年度申請入學正取與備取生錄取名單。'
+      },
+      {
+        id: 'apply-rank',
+        track: 'apply',
+        stage: '第三階段｜放榜與統一分發',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '正備取生登記就讀志願序',
+        rocDateText: '116/06/03(四) ~ 116/06/04(五)',
+        startDate: '2027-06-03',
+        endDate: '2027-06-04',
+        isFguCustom: false,
+        description: '所有正取生與備取生皆須於期限內至甄選委員會網站登記就讀志願序，未登記者視同放棄。'
+      },
+      {
+        id: 'apply-final-result',
+        track: 'apply',
+        stage: '第三階段｜放榜與統一分發',
+        category: 'apply',
+        categoryLabel: '申請入學',
+        title: '甄選會公告統一分發結果',
+        rocDateText: '116/06/10(四)',
+        startDate: '2027-06-10',
+        endDate: '2027-06-10',
+        isFguCustom: false,
+        description: '大學甄選入學委員會公告統一分發最終錄取結果，獲分發錄取生即取得大學入學資格。'
+      },
+
+      // === 分科測驗（前置考試，歸屬分發入學前置） ===
+      {
+        id: 'ast-reg',
+        track: 'distribution',
+        stage: '前置考試｜分科測驗',
+        category: 'exam',
+        categoryLabel: '分科測驗',
+        title: '分科測驗 報名',
+        rocDateText: '116/06/03(四) ~ 116/06/15(二)',
+        startDate: '2027-06-03',
+        endDate: '2027-06-15',
+        isFguCustom: false,
+        description: '大考中心受理116學年度分科測驗報名，報考科目依各校系分發入學採計需求選擇。'
+      },
+      {
+        id: 'ast-exam',
+        track: 'distribution',
+        stage: '前置考試｜分科測驗',
+        category: 'exam',
+        categoryLabel: '分科測驗',
+        title: '分科測驗 考試日期',
+        rocDateText: '116/07/10(六) ~ 116/07/11(日)',
+        startDate: '2027-07-10',
+        endDate: '2027-07-11',
+        isFguCustom: false,
+        description: '舉行分科測驗考試，成績將與學測成績共同作為考試分發入學之採計依據。'
+      },
+      {
+        id: 'ast-score',
+        track: 'distribution',
+        stage: '前置考試｜分科測驗',
+        category: 'exam',
+        categoryLabel: '分科測驗',
+        title: '公布分科測驗成績',
+        rocDateText: '116/07/29(四)',
+        startDate: '2027-07-29',
+        endDate: '2027-07-29',
+        isFguCustom: false,
+        description: '大考中心公布分科測驗成績及各科成績人數累計表、五標標準。'
+      },
+
+      // === 分發入學各階段時程 ===
+      {
+        id: 'dist-wish',
+        track: 'distribution',
+        stage: '分發階段｜志願選填與放榜',
+        category: 'distribution',
+        categoryLabel: '分發入學',
+        title: '網路登記分發志願',
+        rocDateText: '116/08/01(日) ~ 116/08/04(三)',
+        startDate: '2027-08-01',
+        endDate: '2027-08-04',
+        isFguCustom: false,
+        description: '至大學考試入學分發委員會網站繳交登記費並完成網路登記分發志願（至多可填 100 個志願）。'
+      },
+      {
+        id: 'dist-result',
+        track: 'distribution',
+        stage: '分發階段｜志願選填與放榜',
+        category: 'distribution',
+        categoryLabel: '分發入學',
+        title: '公告分發入學錄取名單',
+        rocDateText: '116/08/13(五)',
+        startDate: '2027-08-13',
+        endDate: '2027-08-13',
+        isFguCustom: false,
+        description: '大學考試入學分發委員會公告116學年度分發入學錄取名單。'
+      },
+      {
+        id: 'dist-fgu-checkin',
+        track: 'distribution',
+        stage: '分發階段｜佛大新生報到',
+        category: 'distribution',
+        categoryLabel: '分發入學',
+        title: '佛光大學新生報到暨說明會',
+        rocDateText: '116/08/21(六) ~ 116/08/22(日)',
+        startDate: '2027-08-21',
+        endDate: '2027-08-22',
+        isFguCustom: true,
+        fguNote: '佛大自訂日程',
+        description: '歡迎分發入學錄取新生參加佛光大學新生報到暨說明會，開啟大學生活新篇章！'
+      }
+    ];
+
+    // 關鍵招生月份快選清單
+    const KEY_MONTHS = [
+      { year: 2026, month: 9,  label: '115/10月 (學測報名)' },
+      { year: 2027, month: 0,  label: '116/1月 (學測考試)' },
+      { year: 2027, month: 2,  label: '116/3月 (申請一階)' },
+      { year: 2027, month: 3,  label: '116/4月 (見面會/備審)' },
+      { year: 2027, month: 4,  label: '116/5月 (佛大甄試)' },
+      { year: 2027, month: 5,  label: '116/6月 (申請放榜/分科)' },
+      { year: 2027, month: 6,  label: '116/7月 (分科測驗)' },
+      { year: 2027, month: 7,  label: '116/8月 (分發/新生報到)' }
+    ];
+
+    // 全域狀態管理
+    const systemToday = new Date();
+    let currentYear = systemToday.getFullYear();
+    let currentMonth = systemToday.getMonth(); // 0-indexed (0 = 1月)
+    let selectedDayStr = null; // 格式 'YYYY-MM-DD'
+    let activeTrack = 'apply'; // 'apply' | 'distribution'
+
+    // 工具函式：西元年轉民國年
+    function toRocYear(adYear) {
+      return adYear - 1911;
+    }
+
+    // 工具函式：格式化 Date 為 'YYYY-MM-DD'
+    function formatDateISO(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, '0');
+      const d = String(day).padStart(2, '0');
+      return `${year}-${m}-${d}`;
+    }
+
+    // 工具函式：取得某一日的所有招生事件
+    function getEventsForDate(dateISO) {
+      return ADMISSION_EVENTS.filter(ev => dateISO >= ev.startDate && dateISO <= ev.endDate);
+    }
+
+    // 工具函式：取得某年某月的所有相關招生事件
+    function getEventsForMonth(year, monthIndex) {
+      const firstDayOfMonth = formatDateISO(year, monthIndex, 1);
+      const lastDayNum = new Date(year, monthIndex + 1, 0).getDate();
+      const lastDayOfMonth = formatDateISO(year, monthIndex, lastDayNum);
+
+      return ADMISSION_EVENTS.filter(ev => {
+        return ev.startDate <= lastDayOfMonth && ev.endDate >= firstDayOfMonth;
+      });
+    }
+
+    // 工具函式：找到距離目前檢視月份最近的一場未來（或最接近）招生事件月份
+    function findNearestEventMonth(year, monthIndex) {
+      const currentMonthStart = formatDateISO(year, monthIndex, 1);
+      // 先找大於等於目前的事件
+      const upcoming = ADMISSION_EVENTS.find(ev => ev.endDate >= currentMonthStart);
+      if (upcoming) {
+        const parts = upcoming.startDate.split('-');
+        return { year: parseInt(parts[0], 10), month: parseInt(parts[1], 10) - 1, event: upcoming };
+      }
+      // 若已過所有時程，回傳第一筆（115年10月）
+      const first = ADMISSION_EVENTS[0];
+      const parts = first.startDate.split('-');
+      return { year: parseInt(parts[0], 10), month: parseInt(parts[1], 10) - 1, event: first };
+    }
+
+    // 渲染今日日期顯示
+    function renderTodayBadge() {
+      const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+      const rocY = toRocYear(systemToday.getFullYear());
+      const m = systemToday.getMonth() + 1;
+      const d = systemToday.getDate();
+      const w = weekNames[systemToday.getDay()];
+      document.getElementById('today-display').textContent = `民國 ${rocY} 年 ${m} 月 ${d} 日 (${w})`;
+    }
+
+    // 渲染關鍵月份快速跳轉列
+    function renderQuickMonthButtons() {
+      const container = document.getElementById('quick-month-buttons');
+      container.innerHTML = KEY_MONTHS.map(item => {
+        const isActive = item.year === currentYear && item.month === currentMonth;
+        return `
+          <button 
+            onclick="jumpToMonth(${item.year}, ${item.month})"
+            class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold text-center transition-all leading-tight ${
+              isActive 
+                ? 'bg-blue-900 text-amber-300 shadow-md ring-2 ring-amber-400/60' 
+                : 'bg-white/85 hover:bg-white text-slate-700 hover:text-blue-900 border border-slate-200/80'
+            }">
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 渲染左欄月曆網格
+    function renderCalendar() {
+      const rocYear = toRocYear(currentYear);
+      const displayMonth = currentMonth + 1;
+      document.getElementById('calendar-month-title').textContent = `民國 ${rocYear} 年 ${displayMonth} 月 (${currentYear})`;
+
+      const firstDayWeekday = new Date(currentYear, currentMonth, 1).getDay(); // 0 (日) ~ 6 (六)
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayISO = formatDateISO(systemToday.getFullYear(), systemToday.getMonth(), systemToday.getDate());
+
+      const grid = document.getElementById('calendar-grid');
+      let html = '';
+
+      // 補齊月初空白格
+      for (let i = 0; i < firstDayWeekday; i++) {
+        html += `<div class="min-h-[44px] sm:h-14 rounded-xl bg-slate-100/40"></div>`;
+      }
+
+      // 產生當月每一天
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateISO = formatDateISO(currentYear, currentMonth, day);
+        const dayEvents = getEventsForDate(dateISO);
+        const hasEvents = dayEvents.length > 0;
+        const isToday = dateISO === todayISO;
+        const isSelected = dateISO === selectedDayStr;
+
+        // 判斷當天包含哪些類別圓點
+        const hasExam = dayEvents.some(e => e.category === 'exam');
+        const hasApply = dayEvents.some(e => e.category === 'apply');
+        const hasDist = dayEvents.some(e => e.category === 'distribution');
+        const hasFgu = dayEvents.some(e => e.isFguCustom);
+
+        let cellClasses = 'relative min-h-[44px] sm:h-14 py-1 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer select-none border ';
+        
+        if (isSelected) {
+          cellClasses += 'bg-blue-900 text-white border-blue-900 shadow-md scale-[1.03] z-10 ';
+        } else if (isToday) {
+          cellClasses += 'bg-amber-100/90 text-slate-900 border-amber-400 font-black ring-2 ring-amber-400/50 ';
+        } else if (hasEvents) {
+          cellClasses += 'bg-white hover:bg-blue-50/90 text-slate-900 border-blue-200/80 shadow-sm font-bold ';
+        } else {
+          cellClasses += 'bg-white/50 hover:bg-white text-slate-600 border-transparent ';
+        }
+
+        html += `
+          <button onclick="selectCalendarDay('${dateISO}')" class="${cellClasses}" title="${hasEvents ? dayEvents.map(e => e.title).join('、') : dateISO}">
+            ${isToday && !isSelected ? '<span class="hidden sm:inline absolute top-1 right-1.5 text-[9px] font-black text-amber-700">今</span>' : ''}
+            ${hasFgu && !isSelected ? '<span class="absolute top-1 left-1 sm:left-1.5 w-1.5 h-1.5 rounded-full bg-rose-500" title="含佛大自訂日程"></span>' : ''}
+            <span class="text-xs sm:text-base leading-none">${day}</span>
+            <div class="flex items-center justify-center gap-0.5 sm:gap-1 mt-1 sm:mt-1.5 h-1.5 sm:h-2">
+              ${hasExam ? `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-amber-500'}"></span>` : ''}
+              ${hasApply ? `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${isSelected ? 'bg-sky-300' : 'bg-blue-600'}"></span>` : ''}
+              ${hasDist ? `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${isSelected ? 'bg-emerald-300' : 'bg-emerald-600'}"></span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      grid.innerHTML = html;
+
+      // 更新「顯示全月事項」按鈕狀態
+      const clearBtn = document.getElementById('clear-day-filter-btn');
+      if (selectedDayStr) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    // 渲染右欄該月（或選定日期）招生事項列表
+    function renderMonthlyEvents() {
+      const listContainer = document.getElementById('monthly-events-list');
+      const titleEl = document.getElementById('monthly-events-title');
+      const countEl = document.getElementById('monthly-events-count');
+
+      const rocYear = toRocYear(currentYear);
+      const displayMonth = currentMonth + 1;
+      const monthEvents = getEventsForMonth(currentYear, currentMonth);
+
+      if (selectedDayStr) {
+        const parts = selectedDayStr.split('-');
+        titleEl.textContent = `${toRocYear(parseInt(parts[0], 10))}/${parseInt(parts[1], 10)}/${parseInt(parts[2], 10)} 招生事項`;
+      } else {
+        titleEl.textContent = `${rocYear}年${displayMonth}月 招生事項`;
+      }
+
+      // 若該月無任何招生事件
+      if (monthEvents.length === 0) {
+        countEl.textContent = '本月無重大招生日程';
+        const nearest = findNearestEventMonth(currentYear, currentMonth);
+        const nearestRocY = toRocYear(nearest.year);
+        const nearestM = nearest.month + 1;
+
+        listContainer.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-white/70 border border-dashed border-slate-300">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+              <i data-lucide="calendar-off" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-slate-800 font-bold text-base mb-1">本月暫無重大招生日程</h4>
+            <p class="text-xs text-slate-500 mb-4 max-w-xs leading-relaxed">
+              116學年度主要招生時程集中於 115年10月～11月，以及 116年1月～8月。
+            </p>
+            <button 
+              onclick="jumpToMonth(${nearest.year}, ${nearest.month})"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold shadow-md transition active:scale-95">
+              <i data-lucide="arrow-right-circle" class="w-4 h-4 text-amber-400"></i>
+              <span>查看最近一場招生時程（${nearestRocY}年${nearestM}月）</span>
+            </button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // 若有選定某天，優先過濾或高亮該日事件
+      let displayEvents = monthEvents;
+      if (selectedDayStr) {
+        const exactDayEvents = getEventsForDate(selectedDayStr);
+        if (exactDayEvents.length > 0) {
+          displayEvents = exactDayEvents;
+          countEl.textContent = `該日共有 ${displayEvents.length} 項重要招生節點`;
+        } else {
+          countEl.textContent = `該日無特定事件（以下顯示全月 ${monthEvents.length} 項日程）`;
+        }
+      } else {
+        countEl.textContent = `本月共有 ${monthEvents.length} 項重要招生節點`;
+      }
+
+      listContainer.innerHTML = displayEvents.map(ev => {
+        // 依據類別設定配色
+        let badgeStyle = 'bg-blue-100 text-blue-800';
+        let borderAccent = 'border-l-blue-600';
+        if (ev.category === 'exam') {
+          badgeStyle = 'bg-amber-100 text-amber-800';
+          borderAccent = 'border-l-amber-500';
+        } else if (ev.category === 'distribution') {
+          badgeStyle = 'bg-emerald-100 text-emerald-800';
+          borderAccent = 'border-l-emerald-600';
+        }
+
+        const isHighlighted = selectedDayStr && (selectedDayStr >= ev.startDate && selectedDayStr <= ev.endDate);
+
+        return `
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 border-l-4 ${borderAccent} shadow-sm transition-all ${isHighlighted ? 'ring-2 ring-blue-500/40 bg-blue-50/30' : 'hover:shadow-md'}">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold ${badgeStyle}">
+                ${ev.categoryLabel}
+              </span>
+              ${ev.isFguCustom ? `
+                <span class="px-2 py-0.5 rounded-md bg-rose-500 text-white text-[11px] font-black shadow-sm">
+                  ★ 佛大自訂
+                </span>
+              ` : ''}
+            </div>
+            <div class="text-xs font-extrabold text-blue-900 mb-1 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+              <span>${ev.rocDateText}</span>
+            </div>
+            <h4 class="text-sm sm:text-base font-black text-slate-900 leading-snug">
+              ${ev.title}
+            </h4>
+            ${ev.fguNote ? `<p class="text-[11px] font-bold text-rose-600 mt-1">${ev.fguNote}</p>` : ''}
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-[11px] text-slate-500">${ev.stage}</span>
+              <button 
+                onclick="jumpToTimelineEvent('${ev.track}', '${ev.id}')"
+                class="text-xs font-bold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1">
+                <span>查看詳情</span>
+                <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // 渲染下方完整時程時間軸
+    function renderTimeline() {
+      const container = document.getElementById('timeline-container');
+      const badgeEl = document.getElementById('timeline-badge');
+      const headingEl = document.getElementById('timeline-heading');
+      const groupBanner = document.getElementById('department-groups-banner');
+
+      if (activeTrack === 'apply') {
+        badgeEl.textContent = '116學年度 申請入學完整時程表（含學測前置考試）';
+        headingEl.textContent = '申請入學全階段重要日程';
+        groupBanner.classList.remove('hidden');
+      } else {
+        badgeEl.textContent = '116學年度 分發入學完整時程表（含分科測驗前置考試）';
+        headingEl.textContent = '分發入學全階段重要日程';
+        groupBanner.classList.add('hidden');
+      }
+
+      const trackEvents = ADMISSION_EVENTS.filter(ev => ev.track === activeTrack);
+
+      // 依照 stage 分組
+      const stagesMap = new Map();
+      trackEvents.forEach(ev => {
+        if (!stagesMap.has(ev.stage)) {
+          stagesMap.set(ev.stage, []);
+        }
+        stagesMap.get(ev.stage).push(ev);
+      });
+
+      let html = '';
+      let stageIndex = 0;
+
+      stagesMap.forEach((events, stageName) => {
+        stageIndex++;
+        const isExamStage = stageName.includes('前置考試');
+
+        html += `
+          <div class="relative">
+            <!-- 階段標題膠囊 -->
+            <div class="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl ${isExamStage ? 'bg-amber-500 text-slate-900' : 'bg-blue-900 text-amber-400'} flex items-center justify-center font-black text-xs sm:text-sm shadow-md shrink-0">
+                0${stageIndex}
+              </div>
+              <h3 class="text-base sm:text-xl font-black text-slate-900 tracking-tight">
+                ${stageName}
+              </h3>
+            </div>
+
+            <!-- 垂直時間軸列表 -->
+            <div class="relative pl-5 sm:pl-8 ml-3.5 sm:ml-4 border-l-2 ${isExamStage ? 'border-amber-300' : 'border-blue-200'} space-y-4 sm:space-y-5">
+              ${events.map(ev => {
+                return `
+                  <div id="timeline-card-${ev.id}" class="relative group bg-slate-50/80 hover:bg-white rounded-2xl p-4 sm:p-6 border ${ev.isFguCustom ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200/90'} shadow-sm hover:shadow-lg transition-all duration-200">
+                    <!-- 時間軸節點圓點 -->
+                    <span class="absolute -left-[29px] sm:-left-[41px] top-5 sm:top-6 w-4 h-4 rounded-full border-4 border-white ${ev.isFguCustom ? 'bg-amber-500 ring-4 ring-amber-200' : (isExamStage ? 'bg-amber-400' : 'bg-blue-800')} shadow"></span>
+
+                    <div class="space-y-1.5">
+                      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-black ${ev.isFguCustom ? 'bg-blue-900 text-amber-300' : 'bg-slate-200/80 text-slate-800'}">
+                          <i data-lucide="calendar" class="w-3.5 h-3.5 shrink-0"></i>
+                          <span>${ev.rocDateText}</span>
+                        </span>
+                        ${ev.isFguCustom ? `
+                          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-black shadow-sm">
+                            <i data-lucide="star" class="w-3 h-3 fill-current"></i>
+                            佛大自訂
+                          </span>
+                        ` : ''}
+                        ${ev.fguNote ? `
+                          <span class="text-[11px] sm:text-xs font-bold text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-lg">
+                            ${ev.fguNote}
+                          </span>
+                        ` : ''}
+                      </div>
+
+                      <h4 class="text-base sm:text-xl font-black text-slate-900 pt-1 leading-snug">
+                        ${ev.title}
+                      </h4>
+                      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        ${ev.description}
+                      </p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // === 互動控制函式 ===
+
+    // 切換入學管道 Tab ('apply' 或 'distribution')
+    function switchTrack(track) {
+      activeTrack = track;
+      const tabApply = document.getElementById('tab-apply');
+      const tabDist = document.getElementById('tab-distribution');
+
+      if (track === 'apply') {
+        tabApply.className = 'group relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 py-3 sm:py-4 px-2.5 sm:px-4 rounded-2xl font-black text-sm sm:text-lg transition-all duration-200 bg-blue-900 text-white shadow-lg shadow-blue-900/25';
+        tabApply.setAttribute('aria-selected', 'true');
+        tabApply.querySelector('span').className = 'p-2 rounded-xl bg-amber-400 text-slate-900 transition-transform group-hover:scale-105';
+        if (tabApply.querySelector('.text-\\[11px\\]')) {
+          tabApply.querySelector('.text-\\[11px\\]').className = 'text-[11px] font-medium text-blue-200 leading-tight mt-0.5';
+        }
+
+        tabDist.className = 'group relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 py-3 sm:py-4 px-2.5 sm:px-4 rounded-2xl font-black text-sm sm:text-lg transition-all duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70';
+        tabDist.setAttribute('aria-selected', 'false');
+        tabDist.querySelector('span').className = 'p-2 rounded-xl bg-white text-slate-600 shadow-sm transition-transform group-hover:scale-105';
+        if (tabDist.querySelector('.text-\\[11px\\]')) {
+          tabDist.querySelector('.text-\\[11px\\]').className = 'text-[11px] font-medium text-slate-500 leading-tight mt-0.5';
+        }
+      } else {
+        tabDist.className = 'group relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 py-3 sm:py-4 px-2.5 sm:px-4 rounded-2xl font-black text-sm sm:text-lg transition-all duration-200 bg-blue-900 text-white shadow-lg shadow-blue-900/25';
+        tabDist.setAttribute('aria-selected', 'true');
+        tabDist.querySelector('span').className = 'p-2 rounded-xl bg-amber-400 text-slate-900 transition-transform group-hover:scale-105';
+        if (tabDist.querySelector('.text-\\[11px\\]')) {
+          tabDist.querySelector('.text-\\[11px\\]').className = 'text-[11px] font-medium text-blue-200 leading-tight mt-0.5';
+        }
+
+        tabApply.className = 'group relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 py-3 sm:py-4 px-2.5 sm:px-4 rounded-2xl font-black text-sm sm:text-lg transition-all duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70';
+        tabApply.setAttribute('aria-selected', 'false');
+        tabApply.querySelector('span').className = 'p-2 rounded-xl bg-white text-slate-600 shadow-sm transition-transform group-hover:scale-105';
+        if (tabApply.querySelector('.text-\\[11px\\]')) {
+          tabApply.querySelector('.text-\\[11px\\]').className = 'text-[11px] font-medium text-slate-500 leading-tight mt-0.5';
+        }
+      }
+
+      renderTimeline();
+    }
+
+    // 點擊日曆上的某一天
+    function selectCalendarDay(dateISO) {
+      if (selectedDayStr === dateISO) {
+        selectedDayStr = null; // 再次點擊取消選取
+      } else {
+        selectedDayStr = dateISO;
+      }
+      renderCalendar();
+      renderMonthlyEvents();
+    }
+
+    // 跳轉至指定年月
+    function jumpToMonth(year, monthIndex, highlightDateISO = null) {
+      currentYear = year;
+      currentMonth = monthIndex;
+      selectedDayStr = highlightDateISO;
+      renderQuickMonthButtons();
+      renderCalendar();
+      renderMonthlyEvents();
+    }
+
+    // 從上方右側事項列表點擊「查看詳情」跳轉至下方時間軸並高亮閃爍
+    function jumpToTimelineEvent(track, eventId) {
+      if (activeTrack !== track) {
+        switchTrack(track);
+      }
+      setTimeout(() => {
+        const card = document.getElementById(`timeline-card-${eventId}`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('ring-4', 'ring-amber-400');
+          setTimeout(() => {
+            card.classList.remove('ring-4', 'ring-amber-400');
+          }, 2200);
+        }
+      }, 80);
+    }
+
+    // 綁定月曆控制按鈕事件
+    document.getElementById('prev-month-btn').addEventListener('click', () => {
+      selectedDayStr = null;
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderQuickMonthButtons();
+      renderCalendar();
+      renderMonthlyEvents();
+    });
+
+    document.getElementById('next-month-btn').addEventListener('click', () => {
+      selectedDayStr = null;
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderQuickMonthButtons();
+      renderCalendar();
+      renderMonthlyEvents();
+    });
+
+    document.getElementById('reset-today-btn').addEventListener('click', () => {
+      jumpToMonth(systemToday.getFullYear(), systemToday.getMonth(), null);
+    });
+
+    document.getElementById('clear-day-filter-btn').addEventListener('click', () => {
+      selectedDayStr = null;
+      renderCalendar();
+      renderMonthlyEvents();
+    });
+
+    // 初始化整個頁面
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTodayBadge();
+      renderQuickMonthButtons();
+      renderCalendar();
+      renderMonthlyEvents();
+      renderTimeline();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
