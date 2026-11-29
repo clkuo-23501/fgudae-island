@@ -723,6 +723,7 @@
         /* ==================== 0. 學號綁定與 Google 試算表雲端圖鑑同步 ==================== */
         const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyUJjAYpBxqx7CJHAEil7-BJtnU_4D9R0MS0Cli6SeNDxLeBp60PZ-L_nCii1breC22bQ/exec';
         const ISLAND_SESSION_KEY = 'fgu_econ_island_session_v1';
+        const FISHING_DEX_CACHE_KEY = 'fgu_econ_fishing_dex_cache_v1';
 
         const studentSession = {
             role: 'visitor',
@@ -733,7 +734,54 @@
             syncState: 'guest'
         };
 
+        function readCachedDexByStudent(studentId) {
+            const cleanId = String(studentId || '').trim().toUpperCase();
+            if (!cleanId) return {};
+            try {
+                const raw = localStorage.getItem(FISHING_DEX_CACHE_KEY);
+                const allCache = raw ? JSON.parse(raw) : {};
+                return (allCache && typeof allCache === 'object' && allCache[cleanId]) ? allCache[cleanId] : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function writeCachedDexByStudent(studentId, recordsObj) {
+            const cleanId = String(studentId || '').trim().toUpperCase();
+            if (!cleanId) return;
+            try {
+                const raw = localStorage.getItem(FISHING_DEX_CACHE_KEY);
+                const allCache = (raw && typeof JSON.parse(raw) === 'object') ? JSON.parse(raw) : {};
+                allCache[cleanId] = recordsObj || {};
+                localStorage.setItem(FISHING_DEX_CACHE_KEY, JSON.stringify(allCache));
+            } catch (e) {}
+        }
+
+        function applyStudentRecords(studentId) {
+            game.records = {};
+            const cached = readCachedDexByStudent(studentId);
+            Object.keys(cached).forEach(fishId => {
+                const r = cached[fishId];
+                if (r) {
+                    game.records[fishId] = {
+                        count: Number(r.count) || 1,
+                        maxLen: Number(r.maxLen) || 0,
+                        maxWt: Number(r.maxWt) || 0
+                    };
+                }
+            });
+            updateDexBadge();
+            if (!document.getElementById('dex-modal').classList.contains('hidden')) {
+                renderDexModal();
+            }
+        }
+
         function readMainIslandSession() {
+            studentSession.role = 'visitor';
+            studentSession.fullId = '';
+            studentSession.last3 = '';
+            studentSession.grade = '';
+            studentSession.displayName = '';
             try {
                 const raw = sessionStorage.getItem(ISLAND_SESSION_KEY);
                 if (raw) {
@@ -767,9 +815,18 @@
         async function loadCloudFishingDex() {
             if (studentSession.role !== 'student' || !studentSession.fullId) {
                 studentSession.syncState = 'guest';
+                game.records = {};
                 updateStudentBindUI();
+                updateDexBadge();
+                if (!document.getElementById('dex-modal').classList.contains('hidden')) {
+                    renderDexModal();
+                }
                 return;
             }
+
+            // 先立即套用該學號本機快取紀錄，避免切回或剛登入時畫面空白
+            applyStudentRecords(studentSession.fullId);
+
             studentSession.syncState = 'loading';
             updateStudentBindUI();
             try {
@@ -777,21 +834,26 @@
                 const res = await fetch(url);
                 const data = await res.json();
                 if (data && data.status === 'ok' && data.records) {
+                    const merged = Object.assign({}, game.records);
                     Object.keys(data.records).forEach(fishId => {
                         const cloudRec = data.records[fishId];
-                        const localRec = game.records[fishId];
+                        const localRec = merged[fishId];
                         if (!localRec) {
-                            game.records[fishId] = {
+                            merged[fishId] = {
                                 count: Number(cloudRec.count) || 1,
                                 maxLen: Number(cloudRec.maxLen) || 0,
                                 maxWt: Number(cloudRec.maxWt) || 0
                             };
                         } else {
-                            localRec.count = Math.max(localRec.count, Number(cloudRec.count) || 1);
-                            localRec.maxLen = Math.max(localRec.maxLen, Number(cloudRec.maxLen) || 0);
-                            localRec.maxWt = Math.max(localRec.maxWt, Number(cloudRec.maxWt) || 0);
+                            merged[fishId] = {
+                                count: Math.max(localRec.count, Number(cloudRec.count) || 1),
+                                maxLen: Math.max(localRec.maxLen, Number(cloudRec.maxLen) || 0),
+                                maxWt: Math.max(localRec.maxWt, Number(cloudRec.maxWt) || 0)
+                            };
                         }
                     });
+                    game.records = merged;
+                    writeCachedDexByStudent(studentSession.fullId, game.records);
                     updateDexBadge();
                     if (!document.getElementById('dex-modal').classList.contains('hidden')) {
                         renderDexModal();
@@ -2374,6 +2436,9 @@
                 prev.maxWt = Math.max(prev.maxWt, weightKg);
                 prev.maxLen = Math.max(prev.maxLen, lengthCm);
             }
+            if (studentSession.role === 'student' && studentSession.fullId) {
+                writeCachedDexByStudent(studentSession.fullId, game.records);
+            }
             updateDexBadge();
             saveCatchToCloud(species, lengthCm, weightKg);
 
@@ -2640,9 +2705,14 @@
             studentSession.fullId = '';
             studentSession.last3 = '';
             studentSession.displayName = '';
+            studentSession.syncState = 'guest';
+            game.records = {};
             try { sessionStorage.removeItem(ISLAND_SESSION_KEY); } catch (e) {}
             updateStudentBindUI();
             updateDexBadge();
+            if (!document.getElementById('dex-modal').classList.contains('hidden')) {
+                renderDexModal();
+            }
             document.getElementById('bind-modal').classList.add('hidden');
         });
         document.getElementById('btn-confirm-bind').addEventListener('click', () => {
@@ -2777,6 +2847,9 @@
 
         // 啟動遊戲首幀並自動同步學號雲端圖鑑
         readMainIslandSession();
+        if (studentSession.role === 'student' && studentSession.fullId) {
+            applyStudentRecords(studentSession.fullId);
+        }
         updateStudentBindUI();
         updateDexBadge();
         loadCloudFishingDex();
