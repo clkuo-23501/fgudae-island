@@ -108,30 +108,22 @@
         </div>
       </div>
 
-      <!-- 宜蘭礁溪即時氣象 -->
-      <div class="bg-[#fcfaf5]/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3 py-1.5 flex items-center gap-2">
-        <span id="weather-icon" class="text-base sm:text-lg">🌤️</span>
+      <!-- 即時線上人數（基底 11 人往上加） -->
+      <div class="bg-[#fcfaf5]/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-2 flex items-center gap-2">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
         <div class="leading-tight">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-black text-slate-700">宜蘭礁溪</span>
-            <span id="weather-temp" class="text-xs font-black text-[#2b7a9b]">22°C</span>
+          <div class="text-[10px] font-bold text-slate-500">即時線上人數</div>
+          <div class="text-xs sm:text-sm font-black text-slate-800">
+            <span id="online-count-num" class="text-[#2b7a9b]">12</span> 人正在探索
           </div>
-          <div id="weather-desc" class="text-[10px] font-bold text-slate-500">晴時多雲</div>
         </div>
-        <button id="btn-weather-mode" type="button"
-          class="ml-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 transition">
-          即時
-        </button>
       </div>
     </div>
 
     <div class="pointer-events-auto flex items-center gap-2">
-      <button id="btn-motion-toggle" type="button"
-        class="bg-[#fcfaf5]/95 hover:bg-white backdrop-blur-md border border-slate-200/90 shadow-sm rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition">
-        <span id="motion-icon">🍃</span>
-        <span id="motion-text" class="hidden md:inline">柔和動態</span>
-      </button>
-
       <div class="bg-[#fcfaf5]/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl p-1.5 pl-3 flex items-center gap-2">
         <div class="flex items-center gap-1.5">
           <span id="role-dot" class="w-2.5 h-2.5 rounded-full bg-[#3d7a47]"></span>
@@ -466,10 +458,8 @@
       fishingStatus: 'idle', // 'idle' | 'casting' | 'caught'
       currentCatch: null,
       catchHistory: [],
-      weatherMode: 'live',
-      weatherCondition: 'clear',
-      weatherTemp: '22°C',
-      weatherLabel: '晴時多雲',
+      onlineBase: 11,
+      onlineActiveOffset: 1,
       syncNotice: '',
       gasConfigOpen: false
     };
@@ -498,65 +488,46 @@
     }
 
     /* =========================================================================
-       3. 礁溪即時氣象同步
+       3. 即時線上人數計算（基底 11 人 + 當前活躍連線人數）
        ========================================================================= */
-    function applyWeatherVisuals(condition, tempText, descText) {
-      state.weatherCondition = condition;
-      document.getElementById('weather-temp').textContent = tempText;
-      document.getElementById('weather-desc').textContent = descText;
-      const iconEl = document.getElementById('weather-icon');
-      const body = document.body;
+    function initOnlineCounter() {
+      const ONLINE_KEY = 'fgu_econ_online_peers_v1';
+      const tabId = 'tab_' + Math.random().toString(36).slice(2, 10);
 
-      if (condition === 'rain') {
-        iconEl.textContent = '🌧️';
-        body.style.background = 'linear-gradient(180deg, #6b8799 0%, #98b1c2 60%, #c8c4b8 100%)';
-        if (scene) {
-          scene.fog.color.setHex(0x8ea6b8);
-          sunLight.intensity = 0.55;
-          ambientLight.intensity = 0.72;
-          windowMats.forEach(m => m.emissiveIntensity = 0.85);
-          if (rainSystem) rainSystem.visible = true;
+      function refreshOnlineCount() {
+        const now = Date.now();
+        let peers = {};
+        try {
+          peers = JSON.parse(localStorage.getItem(ONLINE_KEY) || '{}') || {};
+        } catch (e) {
+          peers = {};
         }
-      } else if (condition === 'cloudy') {
-        iconEl.textContent = '⛅';
-        body.style.background = 'linear-gradient(180deg, #87b4cf 0%, #b5d4e6 60%, #dfd9c5 100%)';
-        if (scene) {
-          scene.fog.color.setHex(0xb5d4e6);
-          sunLight.intensity = 0.78;
-          ambientLight.intensity = 0.82;
-          windowMats.forEach(m => m.emissiveIntensity = 0.3);
-          if (rainSystem) rainSystem.visible = false;
-        }
-      } else {
-        iconEl.textContent = '☀️';
-        body.style.background = 'linear-gradient(180deg, #8ec3e0 0%, #bfe0f2 58%, #e6dfc8 100%)';
-        if (scene) {
-          scene.fog.color.setHex(0xbfe0f2);
-          sunLight.intensity = 0.98;
-          ambientLight.intensity = 0.84;
-          windowMats.forEach(m => m.emissiveIntensity = 0.15);
-          if (rainSystem) rainSystem.visible = false;
-        }
-      }
-    }
+        peers[tabId] = now;
+        Object.keys(peers).forEach(k => {
+          if (now - peers[k] > 20000) delete peers[k];
+        });
+        try {
+          localStorage.setItem(ONLINE_KEY, JSON.stringify(peers));
+        } catch (e) {}
 
-    async function fetchJiaoxiWeather() {
-      try {
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=24.8269&longitude=121.7728&current=temperature_2m,weather_code&timezone=Asia%2FTaipei');
-        const data = await res.json();
-        if (data && data.current) {
-          const temp = `${Math.round(data.current.temperature_2m)}°C`;
-          const code = Number(data.current.weather_code);
-          let cond = 'clear', label = '晴朗微風';
-          if ((code >= 51 && code <= 67) || (code >= 80 && code <= 99)) { cond = 'rain'; label = '蘭陽細雨'; }
-          else if (code >= 1 && code <= 48) { cond = 'cloudy'; label = '多雲山嵐'; }
-          state.weatherTemp = temp;
-          state.weatherLabel = label;
-          if (state.weatherMode === 'live') applyWeatherVisuals(cond, temp, `${label} (即時)`);
-        }
-      } catch (e) {
-        if (state.weatherMode === 'live') applyWeatherVisuals('clear', '22°C', '晴時多雲');
+        const activeCount = Math.max(1, Object.keys(peers).length);
+        state.onlineActiveOffset = activeCount;
+        const el = document.getElementById('online-count-num');
+        if (el) el.textContent = String(state.onlineBase + activeCount);
       }
+
+      refreshOnlineCount();
+      setInterval(refreshOnlineCount, 6000);
+      window.addEventListener('storage', (e) => {
+        if (e.key === ONLINE_KEY) refreshOnlineCount();
+      });
+      window.addEventListener('beforeunload', () => {
+        try {
+          const peers = JSON.parse(localStorage.getItem(ONLINE_KEY) || '{}') || {};
+          delete peers[tabId];
+          localStorage.setItem(ONLINE_KEY, JSON.stringify(peers));
+        } catch (e) {}
+      });
     }
 
     /* =========================================================================
@@ -2654,31 +2625,8 @@
 
       renderLabelsAndNav();
       updateHudRoleBadge();
-      fetchJiaoxiWeather();
+      initOnlineCounter();
       fetchLiveSheetMentors();
-
-      document.getElementById('btn-motion-toggle').onclick = () => {
-        state.reduceMotion = !state.reduceMotion;
-        document.body.classList.toggle('reduce-motion', state.reduceMotion);
-        document.getElementById('motion-icon').textContent = state.reduceMotion ? '⏸️' : '🍃';
-        document.getElementById('motion-text').textContent = state.reduceMotion ? '已減少動態' : '柔和動態';
-      };
-
-      document.getElementById('btn-weather-mode').onclick = () => {
-        const order = ['live', 'clear', 'rain'];
-        state.weatherMode = order[(order.indexOf(state.weatherMode) + 1) % order.length];
-        const btn = document.getElementById('btn-weather-mode');
-        if (state.weatherMode === 'live') {
-          btn.textContent = '即時';
-          fetchJiaoxiWeather();
-        } else if (state.weatherMode === 'clear') {
-          btn.textContent = '預覽晴天';
-          applyWeatherVisuals('clear', '24°C', '晴朗微風 (預覽)');
-        } else {
-          btn.textContent = '預覽細雨';
-          applyWeatherVisuals('rain', '19°C', '蘭陽細雨 (預覽)');
-        }
-      };
 
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape' && state.selectedIslandId) closeIslandDrawer();
