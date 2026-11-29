@@ -936,6 +936,18 @@
       boatVoyage.progress = 0;
       boatVoyage.active = true;
       cameraAnim.active = false;
+
+      // 立即將鏡頭切換至西側廣角全景位，手機直式螢幕也能完整看見整座龜山島與小船出航
+      const isPortrait = window.innerHeight > window.innerWidth;
+      camera.position.set(
+        boatVoyage.startPos.x - (isPortrait ? 34 : 26),
+        isPortrait ? 26 : 19,
+        boatVoyage.startPos.z + (isPortrait ? 28 : 20)
+      );
+      if (controls) {
+        controls.target.set(65, 2, -2);
+        controls.update();
+      }
     }
 
     window.closeVillageWelcomeModal = (openDrawer = false) => {
@@ -1631,20 +1643,28 @@
         visitorBoat.rotation.y = Math.atan2(nextPos.x - curPos.x, nextPos.z - curPos.z);
         visitorBoat.rotation.z = Math.sin(t * 3.5) * 0.045;
 
-        // 龜山島的龜頭朝 +Z、龜尾朝 -Z，從西側海域（x 較小處）往東看 (+X) 才能看清楚完整的神龜側面輪廓！
-        // 前 35% 航程讓鏡頭在西側海面回望龜山島完整側面與啟航小船，之後平滑轉向前方的新手村碼頭
-        const viewShift = Math.min(1, Math.max(0, (p - 0.25) / 0.55));
+        // 自動偵測手機直式 / 電腦橫式比例：前段廣角框住完整龜山島與小船，後段平滑跟隨至新手村碼頭
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const viewShift = Math.min(1, Math.max(0, (p - 0.30) / 0.55));
         const smoothShift = viewShift * viewShift * (3 - 2 * viewShift);
 
-        const camStart = new THREE.Vector3(curPos.x - 18, 12.5, curPos.z + 10);
-        const camEnd = new THREE.Vector3(curPos.x + 14, 15.5, curPos.z - 15);
+        const camStart = new THREE.Vector3(
+          curPos.x - (isPortrait ? 34 : 26),
+          isPortrait ? 26 : 19,
+          curPos.z + (isPortrait ? 28 : 20)
+        );
+        const camEnd = new THREE.Vector3(
+          curPos.x + (isPortrait ? 18 : 14),
+          isPortrait ? 19 : 15.5,
+          curPos.z + (isPortrait ? 22 : 16)
+        );
         const desiredCam = new THREE.Vector3().lerpVectors(camStart, camEnd, smoothShift);
-        camera.position.lerp(desiredCam, 0.075);
+        camera.position.lerp(desiredCam, 0.08);
 
-        const lookAtGuishan = new THREE.Vector3(68, 2.5, 0);
+        const lookAtGuishan = new THREE.Vector3(65, 2.0, -2);
         const lookAtVillage = new THREE.Vector3(18, 1.4, -13);
         const desiredLook = new THREE.Vector3().lerpVectors(lookAtGuishan, lookAtVillage, smoothShift);
-        if (controls) controls.target.lerp(desiredLook, 0.085);
+        if (controls) controls.target.lerp(desiredLook, 0.09);
 
         if (boatVoyage.progress >= 1) {
           boatVoyage.active = false;
