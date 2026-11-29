@@ -112,8 +112,29 @@
     <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 24px 24px;"></div>
 
     <div class="max-w-6xl mx-auto relative z-10">
+      <!-- 頂部快速導覽列：返回主島按鈕與今日日期標籤 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <a 
+          href="https://clkuo-23501.github.io/economics-cert/" 
+          class="group inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-amber-400 border border-white/25 hover:border-amber-400 text-white hover:text-slate-900 text-xs sm:text-sm font-bold backdrop-blur-md shadow-sm transition-all duration-200 active:scale-95">
+          <i data-lucide="arrow-left" class="w-4 h-4 transition-transform group-hover:-translate-x-0.5"></i>
+          <span>🏝️ 返回主島</span>
+        </a>
+
+        <!-- 系統今日日期提示標籤 -->
+        <div class="flex items-center gap-2.5 bg-slate-900/45 border border-white/20 backdrop-blur-md px-4 py-2 rounded-2xl text-white">
+          <div class="p-1.5 bg-amber-400/20 text-amber-300 rounded-xl">
+            <i data-lucide="calendar-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </div>
+          <div>
+            <div class="text-[10px] sm:text-[11px] text-blue-200 uppercase tracking-wider">系統今日日期</div>
+            <div id="today-display" class="text-xs sm:text-sm font-bold tracking-wide">載入中...</div>
+          </div>
+        </div>
+      </div>
+
       <!-- 系所標題與品牌識別 -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+      <div class="mb-8">
         <div>
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-amber-300 text-xs sm:text-sm font-semibold tracking-wide mb-3 backdrop-blur-md">
             <i data-lucide="trending-up" class="w-4 h-4"></i>
@@ -126,17 +147,6 @@
           <p class="text-blue-100/90 text-sm sm:text-base mt-2 max-w-2xl">
             掌握財務金融與國際商務雙軌趨勢，即時查詢「申請入學」與「分發入學」重要日程與佛大專屬時程。
           </p>
-        </div>
-
-        <!-- 系統今日日期提示標籤 -->
-        <div class="flex items-center gap-2.5 bg-slate-900/45 border border-white/20 backdrop-blur-md px-4 py-2.5 rounded-2xl text-white self-start md:self-auto">
-          <div class="p-2 bg-amber-400/20 text-amber-300 rounded-xl">
-            <i data-lucide="calendar-check" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="text-[11px] text-blue-200 uppercase tracking-wider">系統今日日期</div>
-            <div id="today-display" class="text-sm font-bold tracking-wide">載入中...</div>
-          </div>
         </div>
       </div>
 
