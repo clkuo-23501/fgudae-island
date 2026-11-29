@@ -1327,6 +1327,15 @@
           fisher.group.position.set(-3.95, 0.6, -0.3);
           fisher.group.rotation.y = -Math.PI * 0.5;
 
+          // 釣魚島上另外 2 位休閒看海聊天的同學（共 3 人）
+          const islandPal1 = makeStudentCharacter(0x10b981, true, 0x4a2c18);
+          islandPal1.group.position.set(-1.1, 0.72, 1.35);
+          islandPal1.group.rotation.y = -Math.PI * 0.35;
+
+          const islandPal2 = makeStudentCharacter(0x3b82f6, false, 0x1e293b);
+          islandPal2.group.position.set(0.85, 0.72, -1.15);
+          islandPal2.group.rotation.y = -Math.PI * 0.75;
+
           const rod = new THREE.Mesh(
             new THREE.CylinderGeometry(0.02, 0.04, 2.4, 6),
             new THREE.MeshStandardMaterial({ color: 0x78350f })
@@ -1348,10 +1357,10 @@
           jumpingFish.rotation.z = Math.PI * 0.5;
           jumpingFish.position.set(-5.4, -0.4, -1.1);
 
-          // 停泊在釣魚島木棧碼頭旁邊的腳踩天鵝船
+          // 停泊在釣魚島外側水面上的腳踩天鵝船（完全無遮蔽、不碰觸島岸）
           swanBoat = makePedalSwanBoat();
-          swanBoat.position.set(-2.9, -0.18, 2.15);
-          swanBoat.rotation.y = -Math.PI * 0.35;
+          swanBoat.position.set(-3.2, -0.18, 3.25);
+          swanBoat.rotation.y = -Math.PI * 0.72;
           swanBoat.traverse(obj => {
             if (obj.isMesh) {
               obj.userData.islandId = cfg.id;
@@ -1359,7 +1368,7 @@
             }
           });
 
-          root.add(pier, umbrellaPole, umbrellaTop, bucket, fisher.group, rod, bobber, jumpingFish, swanBoat);
+          root.add(pier, umbrellaPole, umbrellaTop, bucket, fisher.group, islandPal1.group, islandPal2.group, rod, bobber, jumpingFish, swanBoat);
         }
 
         if (!cfg.isFishingDirect) {
