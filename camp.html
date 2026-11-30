@@ -200,6 +200,7 @@
     let confirmDeleteTeamId = null;
     let editingNoteId = null;
     let confirmDeleteNoteId = null;
+    let isSyncingCamp = false;
 
     async function sendToSheet(payload) {
       try {
@@ -210,13 +211,80 @@
           body: JSON.stringify(Object.assign({ source: 'fgu_island_camp' }, payload))
         });
         syncBannerMsg = `✅ 已自動寫入 Google 試算表「${payload.sheetTab}」分頁！`;
+        setTimeout(() => { loadCampFromSheet(true); }, 900);
       } catch (e) {
         syncBannerMsg = '⚠️ 試算表寫入失敗，請檢查 Apps Script 部署權限';
       }
       renderSubpage();
     }
 
-    const TEAMS = [
+    async function loadCampFromSheet(silent = false) {
+      if (!silent) {
+        isSyncingCamp = true;
+        renderSubpage();
+      }
+      try {
+        const res = await fetch(`${DEFAULT_APPS_SCRIPT_URL}?action=getCampData&t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        const session = AuthService.getSession();
+        const myId = String(session.fullId || session.last3 || '').toUpperCase();
+        if (data && data.status === 'ok') {
+          if (Array.isArray(data.teams)) {
+            const seenKeys = new Set();
+            const merged = [];
+            data.teams.forEach(t => {
+              const k = `${t.cert}||${t.examDate}||${t.location}`;
+              seenKeys.add(k);
+              const joinedByMe = !!(myId && Array.isArray(t.members) && t.members.some(m => String(m.studentId || '').toUpperCase() === myId));
+              merged.push({
+                id: t.id,
+                cert: t.cert,
+                date: t.examDate,
+                leader: t.leader,
+                leaderId: t.leaderId,
+                grade: t.grade,
+                loc: t.location,
+                max: t.max || 5,
+                joined: joinedByMe,
+                expanded: false,
+                members: t.members || []
+              });
+            });
+            DEFAULT_TEAMS.forEach(dt => {
+              const k = `${dt.cert}||${dt.date}||${dt.loc}`;
+              if (!seenKeys.has(k)) merged.push(dt);
+            });
+            TEAMS.splice(0, TEAMS.length, ...merged);
+          }
+          if (Array.isArray(data.notes)) {
+            const seenNoteKeys = new Set();
+            const mergedNotes = [];
+            data.notes.forEach(n => {
+              const k = `${String(n.studentId || '').toUpperCase()}||${n.cert}||${n.summary}`;
+              seenNoteKeys.add(k);
+              mergedNotes.push({
+                id: n.id,
+                cert: n.cert,
+                author: n.author,
+                studentId: n.studentId,
+                cohort: n.cohort,
+                app: n.appOrSite,
+                tip: n.summary
+              });
+            });
+            DEFAULT_NOTES.forEach(dn => {
+              const k = `${String(dn.studentId || '').toUpperCase()}||${dn.cert}||${dn.tip}`;
+              if (!seenNoteKeys.has(k)) mergedNotes.push(dn);
+            });
+            NOTES.splice(0, NOTES.length, ...mergedNotes);
+          }
+        }
+      } catch (e) {}
+      isSyncingCamp = false;
+      renderSubpage();
+    }
+
+    const DEFAULT_TEAMS = [
       {
         id: 't1', cert: '永續發展基礎能力測驗', date: '2026/12/20 應試梯次', leader: '陳品睿', leaderId: '113175105', grade: '113級',
         loc: '圖書館 3F 討論室・每週三 18:30', max: 5, joined: false, expanded: false,
@@ -234,11 +302,13 @@
         ]
       }
     ];
+    const TEAMS = DEFAULT_TEAMS.map(t => Object.assign({}, t, { members: t.members.map(m => Object.assign({}, m)) }));
 
-    const NOTES = [
+    const DEFAULT_NOTES = [
       { id: 'n1', cert: '信託業務人員', author: '馬範懿', studentId: '112175101', cohort: '112級', app: '金融研訓院 APP ＋ 藍色小本歷屆題庫', tip: '先把信託業法與稅制整理成對照表，近 5 屆考古題刷兩遍穩過！' },
       { id: 'n2', cert: '永續發展基礎能力測驗', author: '陳品睿', studentId: '113175105', cohort: '113級', app: '證基會永續測驗指南網站', tip: '氣候變遷法規與範疇一二三碳盤查定義必考，搭配系上讀書會整理重點很有效率。' }
     ];
+    const NOTES = DEFAULT_NOTES.map(n => Object.assign({}, n));
 
     function escapeHtml(str) {
       return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
@@ -479,9 +549,15 @@
           : 'rounded-2xl p-4 border border-slate-200 bg-slate-100 flex flex-wrap items-center justify-between gap-2';
         banner.innerHTML = isStudent
           ? `<div class="text-xs text-slate-700 font-bold">📊 經濟系證照考取試算表：<span class="text-emerald-700">🟢 已自動連線同步</span> ${syncBannerMsg ? `｜${escapeHtml(syncBannerMsg)}` : ''}</div>
-             <a href="${SHEET_URL}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white border border-[#e3c3a8] text-[#9e4f27] font-black text-xs">開啟試算表 ↗</a>`
+             <div class="flex items-center gap-2">
+               <button type="button" onclick="loadCampFromSheet(false)" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-black text-xs">${isSyncingCamp ? '⏳ 同步中...' : '🔄 同步最新名單'}</button>
+               <a href="${SHEET_URL}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white border border-[#e3c3a8] text-[#9e4f27] font-black text-xs">開啟試算表 ↗</a>
+             </div>`
           : `<div class="text-xs text-slate-600 font-bold">🔒 經濟系證照考取試算表與報名功能僅限在校生開啟</div>
-             <button type="button" onclick="document.getElementById('quick-modal').classList.remove('hidden')" class="px-3 py-1.5 rounded-xl bg-[#2b5b78] text-white font-black text-xs">驗證學號</button>`;
+             <div class="flex items-center gap-2">
+               <button type="button" onclick="loadCampFromSheet(false)" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-xs">${isSyncingCamp ? '⏳ 同步中' : '🔄 刷新名單'}</button>
+               <button type="button" onclick="document.getElementById('quick-modal').classList.remove('hidden')" class="px-3 py-1.5 rounded-xl bg-[#2b5b78] text-white font-black text-xs">驗證學號</button>
+             </div>`;
       }
 
       document.getElementById('notes-list').innerHTML = NOTES.map(n => {
@@ -535,7 +611,6 @@
           </div>
         `;
       }).join('');
-    }
 
       document.getElementById('team-list').innerHTML = TEAMS.map(t => {
         const isOwner = isStudent && t.leaderId && String(t.leaderId).toUpperCase() === myCurrentId;
@@ -628,6 +703,7 @@
     };
 
     renderSubpage();
+    loadCampFromSheet(true);
   </script>
 </body>
 </html>
