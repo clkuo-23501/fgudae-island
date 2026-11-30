@@ -2900,5 +2900,142 @@
             }
         });
     </script>
+<script>
+(function () {
+  const SHEET_ID = '1_fpRDsoZsrCRSIo-Vou9EzJF6Kn9SlmmpfPoXK1vNkI';
+
+  // 1. 手機直式防遮擋：自動量測頂部按鈕列高度，將操作提示條移至其下方 10px
+  function adjustMobileHintPosition() {
+    if (window.innerWidth > 680) return;
+    const allEls = Array.from(document.querySelectorAll('div, p, span'));
+    const hintEl = allEls.find(el =>
+      el.children.length === 0 &&
+      el.textContent &&
+      el.textContent.includes('按住下方') &&
+      el.textContent.includes('拋竿')
+    );
+    const dexBtn = allEls.find(el =>
+      el.textContent &&
+      el.textContent.includes('魚類圖鑑') &&
+      el.getBoundingClientRect().height > 0 &&
+      el.getBoundingClientRect().height < 60
+    );
+    if (hintEl && dexBtn) {
+      const box = hintEl.parentElement && hintEl.parentElement.getBoundingClientRect().height < 70
+        ? hintEl.parentElement
+        : hintEl;
+      const bottomY = dexBtn.getBoundingClientRect().bottom;
+      if (box.getBoundingClientRect().top < bottomY + 6) {
+        box.style.position = 'fixed';
+        box.style.top = Math.round(bottomY + 10) + 'px';
+        box.style.left = '50%';
+        box.style.transform = 'translateX(-50%)';
+        box.style.zIndex = '25';
+        box.style.whiteSpace = 'nowrap';
+      }
+    }
+  }
+
+  // 2. 跨裝置同步：透過 Google 試算表公開接口直讀「釣魚圖鑑」分頁（與電腦紀錄即時合併）
+  function syncDexViaSheetGviz(studentId) {
+    const cleanId = String(studentId || '').trim().toUpperCase();
+    if (!cleanId) return;
+    const cbName = '__fishingDexGviz_' + Math.random().toString(36).slice(2);
+    const script = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); }, 6000);
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+    window[cbName] = function (resp) {
+      cleanup();
+      const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+      const cloudRecords = {};
+      rows.forEach(r => {
+        const c = r.c || [];
+        const rowSid = String((c[1] && (c[1].f || c[1].v)) || '').trim().toUpperCase();
+        const fishId = String((c[4] && (c[4].f || c[4].v)) || '').trim();
+        if (rowSid === cleanId && fishId) {
+          cloudRecords[fishId] = {
+            count: Number(c[6] && c[6].v) || 1,
+            maxLen: Number(c[7] && c[7].v) || 0,
+            maxWt: Number(c[8] && c[8].v) || 0
+          };
+        }
+      });
+      if (Object.keys(cloudRecords).length === 0) return;
+
+      // 合併進本機所有常見的圖鑑儲存鍵並刷新畫面
+      const candidateKeys = [
+        `fgu_fishing_dex_${cleanId}`,
+        `fishing_dex_${cleanId}`,
+        'fgu_fishing_dex_v1',
+        'fishingDex'
+      ];
+      candidateKeys.forEach(k => {
+        try {
+          const prev = JSON.parse(localStorage.getItem(k) || '{}') || {};
+          const merged = Object.assign({}, prev);
+          Object.keys(cloudRecords).forEach(fid => {
+            const oldItem = merged[fid] || {};
+            const newItem = cloudRecords[fid];
+            merged[fid] = {
+              count: Math.max(Number(oldItem.count) || 0, newItem.count),
+              maxLen: Math.max(Number(oldItem.maxLen) || 0, newItem.maxLen),
+              maxWt: Math.max(Number(oldItem.maxWt) || 0, newItem.maxWt)
+            };
+          });
+          localStorage.setItem(k, JSON.stringify(merged));
+        } catch (e) {}
+      });
+
+      if (typeof window.loadCloudFishingDex === 'function') {
+        try { window.loadCloudFishingDex(cleanId); } catch (e) {}
+      }
+      if (typeof window.updateDexUI === 'function') {
+        try { window.updateDexUI(); } catch (e) {}
+      }
+      // 同步更新頂部「魚類圖鑑 X/12」計數顯示
+      const totalUnique = Object.keys(cloudRecords).length;
+      document.querySelectorAll('button, div, span').forEach(el => {
+        if (el.children.length === 0 && /^\d+\/12$/.test(el.textContent.trim())) {
+          const curNum = parseInt(el.textContent.trim().split('/')[0], 10) || 0;
+          if (totalUnique > curNum) el.textContent = `${totalUnique}/12`;
+        }
+      });
+    };
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${encodeURIComponent('釣魚圖鑑')}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+    script.onerror = cleanup;
+    document.head.appendChild(script);
+  }
+
+  function getActiveStudentId() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem('fgu_econ_island_session_v1') || '{}');
+      if (s && s.fullId) return String(s.fullId).trim().toUpperCase();
+    } catch (e) {}
+    const badge = Array.from(document.querySelectorAll('span, div, button')).find(el =>
+      el.children.length === 0 && /^[A-Z0-9]{7,10}$/.test(el.textContent.trim())
+    );
+    return badge ? badge.textContent.trim() : '';
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(adjustMobileHintPosition, 200);
+    setTimeout(adjustMobileHintPosition, 800);
+    const sid = getActiveStudentId();
+    if (sid) syncDexViaSheetGviz(sid);
+  });
+  window.addEventListener('resize', adjustMobileHintPosition);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      adjustMobileHintPosition();
+      const sid = getActiveStudentId();
+      if (sid) syncDexViaSheetGviz(sid);
+    }
+  });
+})();
+</script>
 </body>
 </html>
