@@ -437,32 +437,45 @@
     }
 
     function parseNoteRowsClientSide(rows) {
-      const notesMap = {};
-      const notesOrder = [];
-      (rows || []).forEach((r, idx) => {
-        const col0 = String(r[0] || '').trim();
-        const actionLabel = String(r[1] || '').trim();
-        if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
-        const studentId = String(r[3] || '').trim().toUpperCase();
-        const matched = studentId ? findStudentById(studentId) : null;
-        const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
-        const author = (matched && matched.name) || String(r[4] || '').trim() || '同學';
-        const cert = String(r[5] || '').trim();
-        const summary = String(r[6] || '').trim();
-        const appOrSite = String(r[7] || '').trim() || '系上共學講義';
-        if (!cert || !summary) return;
-        const nKey = `${studentId}||${cert}`;
-        if (actionLabel.includes('刪除')) {
-          delete notesMap[nKey];
-          const pos = notesOrder.indexOf(nKey);
-          if (pos !== -1) notesOrder.splice(pos, 1);
-        } else {
-          if (!notesMap[nKey]) notesOrder.push(nKey);
-          notesMap[nKey] = { id: 'gviz_nt_' + idx, cert, author, studentId, cohort: grade, appOrSite, summary };
+  const notesList = [];
+  (rows || []).forEach((r, idx) => {
+    const col0 = String(r[0] || '').trim();
+    const actionLabel = String(r[1] || '').trim();
+    if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
+    const studentId = String(r[3] || '').trim().toUpperCase();
+    const matched = studentId ? findStudentById(studentId) : null;
+    const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
+    const author = (matched && matched.name) || String(r[4] || '').trim() || '同學';
+    const cert = String(r[5] || '').trim();
+    const summary = String(r[6] || '').trim();
+    const appOrSite = String(r[7] || '').trim() || '系上共學講義';
+    if (!cert || !summary) return;
+
+    if (actionLabel.includes('刪除')) {
+      for (let i = notesList.length - 1; i >= 0; i--) {
+        if (
+          notesList[i].studentId === studentId &&
+          notesList[i].cert === cert &&
+          notesList[i].summary === summary
+        ) {
+          notesList.splice(i, 1);
+          break;
         }
+      }
+    } else {
+      notesList.push({
+        id: `gviz_nt_${idx}_${studentId}_${cert.slice(0, 6)}`,
+        cert,
+        author,
+        studentId,
+        cohort: grade,
+        appOrSite,
+        summary
       });
-      return notesOrder.map(k => notesMap[k]).filter(Boolean).reverse();
     }
+  });
+  return notesList.reverse();
+}
 
     const SHEET_STUDENTS = [];
     let liveSheetStudents = null;
