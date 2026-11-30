@@ -229,10 +229,11 @@
         <div class="mt-2 flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] text-slate-500">快速體驗：</span>
           <button type="button" onclick="fillDemoStudentId('112175101')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-[#2b5b78]">112175101 (馬範懿)</button>
-         
+          <button type="button" onclick="fillDemoStudentId('113175105')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-[#2b5b78]">113175105 (陳品睿)</button>
+          <button type="button" onclick="fillDemoStudentId('114175001')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-[#2b5b78]">114175001 (陳家佩)</button>
         </div>
         <p id="student-id-error" class="hidden text-xs font-bold text-rose-600 mt-1.5">
-          ⚠️ 請輸入學號。
+          ⚠️ 請輸入 7 到 10 碼英數字學號。
         </p>
       </div>
 
@@ -560,17 +561,6 @@
       { id: 'jungle', stage: '叢林試煉場', name: '叢林競技島', subtitle: '點擊直接前往叢林競技挑戰專頁', icon: '🐒', pos: { x: -3.5, y: 0, z: 2.5 }, radius: 3.4, restricted: false, directUrl: 'https://clkuo-23501.github.io/fgudae-island/monkey.html' }
     ];
 
-    const YILAN_KUSO_CATCHES = [
-      { id: 'mackerel', icon: '🐟', name: '南方澳爆脂鯖魚', rarity: 'SSR 蘭陽名產', kuso: '魚身閃耀著 GDP 成長的光芒！漁夫表示：「這尾烤來配白飯，微積分直接多 20 分。」' },
-      { id: 'shrimp', icon: '🦐', name: '龜山島深海甜蝦', rarity: 'SR 珍稀漁獲', kuso: '剛從龜山島海底溫泉游過來的甜蝦，自帶微微硫磺溫泉香氣，甜度超越期中考及格線！' },
-      { id: 'slipper', icon: '🩴', name: '一隻孤單的藍白拖', rarity: 'N 環保彩蛋', kuso: '亞當斯密「看不見的手」沒摸到，倒是釣起一隻左腳藍白拖。恭喜你為蘭陽海洋淨灘盡一份力！' },
-      { id: 'hotspring_egg', icon: '🥚', name: '礁溪溫泉半熟蛋', rarity: 'R 神奇漂流物', kuso: '明明在海裡釣魚，怎麼釣起一顆剝好殼的礁溪溫泉蛋？！別問，這就是宜蘭的魔力。' },
-      { id: 'invisible_hand', icon: '🧤', name: '經濟學「看不見的手」', rarity: 'UR 傳說神物', kuso: '你居然把市場機制本人釣上岸了！手心還寫著一行小字：「供需平衡，證照必過。」' },
-      { id: 'scallion', icon: '🌱', name: '三星蔥大禮包', rarity: 'R 農漁跨界', kuso: '一把翠綠飽滿的三星蔥隨浪漂來！老闆娘喊話：「蔥明絕頂，考前吃蔥餅穩上榜！」' },
-      { id: 'koi', icon: '🎏', name: '歐趴黃金錦鯉', rarity: 'SSR 考運爆棚', kuso: '金光閃閃的錦鯉躍出水面！據說在釣魚島釣到牠的人，本學期學分全數安全上壘！' },
-      { id: 'milkfish', icon: '🐡', name: '生氣膨脹的河豚氣球', rarity: 'N 搞笑驚喜', kuso: '牠氣噗噗地鼓成一顆圓球瞪著你：「看什麼看，還不快去揪團練功刷題庫！」' }
-    ];
-
     const ADMISSION_INFO_LINKS = [
       {
         title: '加入方式與簡章',
@@ -608,7 +598,15 @@
     const STUDY_NOTES_LIBRARY = DEFAULT_STUDY_NOTES.map(item => Object.assign({}, item));
 
     const DEFAULT_PRACTICE_TEAMS = [
-     
+      {
+        id: 'tm1', cert: '永續發展基礎能力測驗', examDate: '2026/12/20 應試梯次',
+        leader: '陳品睿', leaderId: '113175105', grade: '113級', location: '圖書館 3F 討論室・每週三 18:30',
+        max: 5, joined: false,
+        members: [
+          { name: '陳品睿', studentId: '113175105', grade: '113級', role: '團長', note: '已整理重點章節，歡迎一起衝刺！' },
+          { name: '邱宥睿', studentId: '113175101', grade: '113級', role: '成員', note: '想拿永續基礎證照，每週三準時到。' }
+        ]
+      },
       {
         id: 'tm2', cert: '信託業務人員', examDate: '2026/12/27 應試梯次',
         leader: '馬範懿', leaderId: '112175101', grade: '112級', location: '雲起樓共學空間・每週四 19:00',
@@ -656,9 +654,6 @@
       campLoading: false,
       peaksCohort: '全部',
       offerFilter: '全部',
-      fishingStatus: 'idle',
-      currentCatch: null,
-      catchHistory: [],
       onlineBase: 11,
       onlineActiveOffset: 1,
       syncNotice: '',
@@ -2490,76 +2485,6 @@
             `).join('')}
           </div>
         `;
-      } else if (islandId === 'fishing') {
-        const uniqueCount = new Set(state.catchHistory.map(c => c.id)).size;
-        const isStudent = state.role === 'student';
-        body.innerHTML = `
-          <a href="fishing.html"
-            class="block p-4 rounded-2xl bg-gradient-to-r from-[#0284c7] to-[#10b981] text-white shadow-md hover:opacity-95 transition">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-[11px] font-bold opacity-90">
-                  ${isStudent ? `🎓 已自動綁定學號 ${escapeHtml(state.studentFullId)} 雲端圖鑑` : '🎒 訪客可試玩（登入學號可永久留存圖鑑）'}
-                </div>
-                <div class="text-base font-black mt-0.5">🎣 進入【極境垂釣 3D】實境溪海模擬 ➔</div>
-                <div class="text-[11px] opacity-90 mt-1">收錄 12 種台灣溪海魚種、真實手感搏魚與雲端魚類圖鑑</div>
-              </div>
-              <span class="text-2xl">🐟</span>
-            </div>
-          </a>
-
-          <div class="bg-[#e6f4f9] border border-[#bde0ee] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed">
-            也可以直接在這裡體驗<strong>【🎣 釣魚島・快捷 KUSO 拋竿】</strong>，釣起宜蘭特產或經濟彩蛋！
-          </div>
-
-          <div class="bg-white border-2 border-[#bde0ee] rounded-3xl p-5 text-center space-y-3 shadow-sm">
-            ${state.fishingStatus === 'casting' ? `
-              <div class="text-5xl animate-bounce py-2">🎣</div>
-              <div class="text-sm font-black text-[#2b7a9b]">浮標劇烈晃動中⋯⋯有東西上鉤啦！</div>
-              <p class="text-xs text-slate-500">正在用力拉起釣竿，猜猜是南方澳鯖魚還是藍白拖？</p>
-            ` : state.fishingStatus === 'caught' && state.currentCatch ? `
-              <div class="inline-block text-[11px] font-black px-3 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                ${escapeHtml(state.currentCatch.rarity)}
-              </div>
-              <div class="text-6xl py-1">${state.currentCatch.icon}</div>
-              <h3 class="text-lg font-black text-slate-800">釣到了【${escapeHtml(state.currentCatch.name)}】！</h3>
-              <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl leading-relaxed text-left border border-slate-200/80">
-                💬 ${escapeHtml(state.currentCatch.kuso)}
-              </p>
-            ` : `
-              <div class="text-5xl py-1">🌊🐟🦐</div>
-              <div class="text-sm font-black text-slate-800">蘭陽平靜海灣，魚群正在碼頭邊游動！</div>
-              <p class="text-xs text-slate-500">按下拋竿按鈕，試試你的今日手氣吧！</p>
-            `}
-
-            <button type="button" onclick="castFishingRod()" ${state.fishingStatus === 'casting' ? 'disabled' : ''}
-              class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] hover:opacity-95 disabled:opacity-60 text-white font-black text-sm shadow-md transition">
-              ${state.fishingStatus === 'casting' ? '⏳ 收線拉竿中...' : state.currentCatch ? '🎣 再拋一竿試手氣！' : '🎣 拋竿釣魚！'}
-            </button>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-slate-800">🧺 今日漁獲圖鑑（已收集 ${uniqueCount}/${YILAN_KUSO_CATCHES.length} 種）</span>
-              ${state.catchHistory.length > 0 ? `<span class="text-[11px] font-bold text-slate-400">共釣起 ${state.catchHistory.length} 次</span>` : ''}
-            </div>
-            ${state.catchHistory.length === 0 ? `
-              <div class="text-xs text-slate-400 text-center py-3">水桶還是空的，快拋出第一竿吧！</div>
-            ` : `
-              <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                ${state.catchHistory.map((item) => `
-                  <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                    <div class="flex items-center gap-2">
-                      <span class="text-base">${item.icon}</span>
-                      <span class="font-bold text-slate-800">${escapeHtml(item.name)}</span>
-                    </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${escapeHtml(item.rarity)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            `}
-          </div>
-        `;
       }
 
       drawer.classList.remove('translate-y-full', 'md:translate-x-full');
@@ -2654,20 +2579,6 @@
     };
     window.setPeaksCohort = (g) => { state.peaksCohort = g; openIslandDrawer('peaks'); };
     window.setOfferFilter = (f) => { state.offerFilter = f; openIslandDrawer('workplace'); };
-    window.castFishingRod = () => {
-      if (state.fishingStatus === 'casting') return;
-      state.fishingStatus = 'casting';
-      openIslandDrawer('fishing');
-      setTimeout(() => {
-        const picked = YILAN_KUSO_CATCHES[Math.floor(Math.random() * YILAN_KUSO_CATCHES.length)];
-        state.currentCatch = picked;
-        state.fishingStatus = 'caught';
-        state.catchHistory.unshift(picked);
-        if (state.selectedIslandId === 'fishing') {
-          openIslandDrawer('fishing');
-        }
-      }, 850);
-    };
     window.toggleScriptConfig = () => { state.scriptConfigOpen = !state.scriptConfigOpen; openIslandDrawer('camp'); };
     window.saveAppsScriptUrl = () => {
       const val = (document.getElementById('apps-script-url-input')?.value || '').trim();
