@@ -142,6 +142,9 @@
             font-weight: 900;
         }
         @media (max-width: 640px) {
+            #top-bar {
+                gap: 6px;
+            }
             .loc-btn {
                 padding: 7px 10px;
                 font-size: 12px;
@@ -149,6 +152,14 @@
             #btn-dex, #btn-student-bind, .back-home-btn {
                 padding: 7px 11px;
                 font-size: 12px;
+            }
+            #status-toast {
+                top: max(106px, calc(env(safe-area-inset-top) + 96px));
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+            #fight-hud {
+                top: max(106px, calc(env(safe-area-inset-top) + 96px));
             }
         }
 
@@ -576,22 +587,6 @@
             background: rgba(30, 41, 59, 0.65);
             margin-bottom: 8px;
         }
-    @media (max-width: 640px) {
-      .hud-top-bar, #top-hud, header {
-        gap: 6px !important;
-        padding: 8px 10px !important;
-      }
-      .hud-top-bar button, .hud-top-bar .pill,
-      #top-hud button, #top-hud .pill {
-        padding: 5px 10px !important;
-        font-size: 12px !important;
-      }
-      #hint-banner, .hint-banner, #cast-hint, [data-hint-banner] {
-        top: 106px !important;
-        max-width: 90vw !important;
-        font-size: 12px !important;
-      }
-    }
     </style>
 </head>
 <body>
@@ -738,6 +733,7 @@
     <script>
         /* ==================== 0. 學號綁定與 Google 試算表雲端圖鑑同步 ==================== */
         const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyUJjAYpBxqx7CJHAEil7-BJtnU_4D9R0MS0Cli6SeNDxLeBp60PZ-L_nCii1breC22bQ/exec';
+        const GOOGLE_SHEET_ID = '1_fpRDsoZsrCRSIo-Vou9EzJF6Kn9SlmmpfPoXK1vNkI';
         const ISLAND_SESSION_KEY = 'fgu_econ_island_session_v1';
         const FISHING_DEX_CACHE_KEY = 'fgu_econ_fishing_dex_cache_v1';
 
@@ -771,6 +767,35 @@
                 allCache[cleanId] = recordsObj || {};
                 localStorage.setItem(FISHING_DEX_CACHE_KEY, JSON.stringify(allCache));
             } catch (e) {}
+        }
+
+        function mergeRecordsIntoGame(cleanId, incomingRecords) {
+            if (!incomingRecords || typeof incomingRecords !== 'object') return;
+            const merged = Object.assign({}, game.records);
+            Object.keys(incomingRecords).forEach(fishId => {
+                const cloudRec = incomingRecords[fishId];
+                if (!cloudRec) return;
+                const localRec = merged[fishId];
+                if (!localRec) {
+                    merged[fishId] = {
+                        count: Number(cloudRec.count) || 1,
+                        maxLen: Number(cloudRec.maxLen) || 0,
+                        maxWt: Number(cloudRec.maxWt) || 0
+                    };
+                } else {
+                    merged[fishId] = {
+                        count: Math.max(localRec.count, Number(cloudRec.count) || 1),
+                        maxLen: Math.max(localRec.maxLen, Number(cloudRec.maxLen) || 0),
+                        maxWt: Math.max(localRec.maxWt, Number(cloudRec.maxWt) || 0)
+                    };
+                }
+            });
+            game.records = merged;
+            writeCachedDexByStudent(cleanId, game.records);
+            updateDexBadge();
+            if (!document.getElementById('dex-modal').classList.contains('hidden')) {
+                renderDexModal();
+            }
         }
 
         function applyStudentRecords(studentId) {
@@ -828,6 +853,40 @@
             }
         }
 
+        function fetchDexViaSheetGviz(cleanId) {
+            return new Promise((resolve) => {
+                const cbName = '__fishingDexGviz_' + Math.random().toString(36).slice(2);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => { cleanup(); resolve({}); }, 6000);
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+                window[cbName] = function (resp) {
+                    cleanup();
+                    const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+                    const cloudRecords = {};
+                    rows.forEach(r => {
+                        const c = r.c || [];
+                        const rowSid = String((c[1] && (c[1].f || c[1].v)) || '').trim().toUpperCase();
+                        const fishId = String((c[4] && (c[4].f || c[4].v)) || '').trim();
+                        if (rowSid === cleanId && fishId) {
+                            cloudRecords[fishId] = {
+                                count: Number(c[6] && c[6].v) || 1,
+                                maxLen: Number(c[7] && c[7].v) || 0,
+                                maxWt: Number(c[8] && c[8].v) || 0
+                            };
+                        }
+                    });
+                    resolve(cloudRecords);
+                };
+                script.src = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent('釣魚圖鑑')}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+                script.onerror = () => { cleanup(); resolve({}); };
+                document.head.appendChild(script);
+            });
+        }
+
         async function loadCloudFishingDex() {
             if (studentSession.role !== 'student' || !studentSession.fullId) {
                 studentSession.syncState = 'guest';
@@ -840,47 +899,35 @@
                 return;
             }
 
-            // 先立即套用該學號本機快取紀錄，避免切回或剛登入時畫面空白
-            applyStudentRecords(studentSession.fullId);
+            const cleanId = studentSession.fullId;
+            applyStudentRecords(cleanId);
 
             studentSession.syncState = 'loading';
             updateStudentBindUI();
+
+            let loadedFromGas = false;
             try {
-                const url = `${APPS_SCRIPT_URL}?action=getFishingDex&studentId=${encodeURIComponent(studentSession.fullId)}&t=${Date.now()}`;
+                const url = `${APPS_SCRIPT_URL}?action=getFishingDex&studentId=${encodeURIComponent(cleanId)}&t=${Date.now()}`;
                 const res = await fetch(url, { cache: 'no-store' });
                 const data = await res.json();
                 if (data && data.status === 'ok' && data.records) {
-                    const merged = Object.assign({}, game.records);
-                    Object.keys(data.records).forEach(fishId => {
-                        const cloudRec = data.records[fishId];
-                        const localRec = merged[fishId];
-                        if (!localRec) {
-                            merged[fishId] = {
-                                count: Number(cloudRec.count) || 1,
-                                maxLen: Number(cloudRec.maxLen) || 0,
-                                maxWt: Number(cloudRec.maxWt) || 0
-                            };
-                        } else {
-                            merged[fishId] = {
-                                count: Math.max(localRec.count, Number(cloudRec.count) || 1),
-                                maxLen: Math.max(localRec.maxLen, Number(cloudRec.maxLen) || 0),
-                                maxWt: Math.max(localRec.maxWt, Number(cloudRec.maxWt) || 0)
-                            };
-                        }
-                    });
-                    game.records = merged;
-                    writeCachedDexByStudent(studentSession.fullId, game.records);
-                    updateDexBadge();
-                    if (!document.getElementById('dex-modal').classList.contains('hidden')) {
-                        renderDexModal();
-                    }
+                    loadedFromGas = true;
+                    mergeRecordsIntoGame(cleanId, data.records);
                     studentSession.syncState = 'synced';
-                } else {
-                    studentSession.syncState = 'error';
+                }
+            } catch (e) {}
+
+            // 雙通道備援：直接從 Google 試算表「釣魚圖鑑」分頁同步最新紀錄，確保圖鑑數量與魚隻圖示 100% 解鎖
+            try {
+                const gvizRecords = await fetchDexViaSheetGviz(cleanId);
+                if (Object.keys(gvizRecords).length > 0 || !loadedFromGas) {
+                    mergeRecordsIntoGame(cleanId, gvizRecords);
+                    studentSession.syncState = 'synced';
                 }
             } catch (e) {
-                studentSession.syncState = 'error';
+                if (!loadedFromGas) studentSession.syncState = 'error';
             }
+
             updateStudentBindUI();
         }
 
@@ -1050,7 +1097,7 @@
                 bodyRatio: 0.33,
                 backColor: '#5c6b58', midColor: '#cbd5e1', bellyColor: '#f8fafc',
                 finColor: '#d97706', pattern: 'three_arcs',
-                desc: '銀白魚身側面有 3 條顯著的深褐色向下彎曲弧形縱帶，尾鰭具斜向黑紋，掠食性強。'
+                desc: '體側具有 3 條顯著的深褐色向下彎曲弧形縱帶，尾鰭具斜向黑紋，掠食性強。'
             },
             {
                 id: 'mullet',
@@ -1238,7 +1285,6 @@
         function drawRealisticFish(ctx, species, lengthPx, isVertical) {
             ctx.save();
             if (isVertical) {
-                // 垂直懸吊：魚頭朝上（-Y），魚尾朝下（+Y）
                 ctx.rotate(-Math.PI / 2);
             }
 
@@ -1247,10 +1293,8 @@
             const H = L * species.bodyRatio;
             const halfH = H * 0.5;
 
-            // 1. 背鰭與臀鰭（先繪製於魚身後方）
             ctx.save();
             if (species.id === 'mahi_mahi') {
-                // 鬼頭刀長背鰭
                 const dGrad = ctx.createLinearGradient(0, -halfH * 1.45, 0, -halfH * 0.5);
                 dGrad.addColorStop(0, '#0284c7');
                 dGrad.addColorStop(1, '#10b981');
@@ -1262,7 +1306,6 @@
                 ctx.closePath();
                 ctx.fill();
             } else if (species.id === 'yellowfin_tuna') {
-                // 黃鰭鮪鐮刀狀第二背鰭與小離鰭
                 ctx.fillStyle = '#facc15';
                 ctx.beginPath();
                 ctx.moveTo(-halfL * 0.05, -halfH * 0.65);
@@ -1270,14 +1313,14 @@
                 ctx.quadraticCurveTo(-halfL * 0.22, -halfH * 0.85, -halfL * 0.22, -halfH * 0.52);
                 ctx.closePath();
                 ctx.fill();
-                // 臀鰭鐮刀
+
                 ctx.beginPath();
                 ctx.moveTo(-halfL * 0.08, halfH * 0.62);
                 ctx.quadraticCurveTo(-halfL * 0.26, halfH * 1.50, -halfL * 0.37, halfH * 1.42);
                 ctx.quadraticCurveTo(-halfL * 0.23, halfH * 0.82, -halfL * 0.23, halfH * 0.48);
                 ctx.closePath();
                 ctx.fill();
-                // 尾柄黃色小離鰭
+
                 for (let k = 0; k < 6; k++) {
                     const fx = -halfL * (0.34 + k * 0.075);
                     const fy = halfH * (0.42 - k * 0.045);
@@ -1293,7 +1336,6 @@
                     ctx.fill();
                 }
             } else {
-                // 一般硬棘背鰭與臀鰭
                 ctx.fillStyle = species.finColor;
                 ctx.globalAlpha = 0.88;
                 ctx.beginPath();
@@ -1312,7 +1354,6 @@
             }
             ctx.restore();
 
-            // 2. 尾鰭（新月形或叉形）
             ctx.save();
             const tailGrad = ctx.createLinearGradient(-halfL * 0.65, 0, -halfL * 1.06, 0);
             tailGrad.addColorStop(0, species.backColor);
@@ -1325,7 +1366,7 @@
             ctx.quadraticCurveTo(-halfL * 0.88, halfH * 0.62, -halfL * 0.68, halfH * 0.18);
             ctx.closePath();
             ctx.fill();
-            // 尾鰭放射鰭條
+
             ctx.strokeStyle = 'rgba(255,255,255,0.22)';
             ctx.lineWidth = 1;
             for (let r = -3; r <= 3; r++) {
@@ -1336,11 +1377,9 @@
             }
             ctx.restore();
 
-            // 3. 魚身主輪廓與金屬光澤漸層
             ctx.save();
             ctx.beginPath();
             if (species.id === 'giant_trevally' || species.id === 'mahi_mahi') {
-                // 陡峭額頭輪廓
                 ctx.moveTo(halfL * 0.86, halfH * 0.08);
                 ctx.quadraticCurveTo(halfL * 0.84, -halfH * 0.65, halfL * 0.42, -halfH * 0.84);
                 ctx.quadraticCurveTo(-halfL * 0.15, -halfH * 0.88, -halfL * 0.72, -halfH * 0.16);
@@ -1348,7 +1387,6 @@
                 ctx.quadraticCurveTo(-halfL * 0.15, halfH * 0.88, halfL * 0.48, halfH * 0.72);
                 ctx.quadraticCurveTo(halfL * 0.78, halfH * 0.45, halfL * 0.86, halfH * 0.08);
             } else {
-                // 經典流線紡錘魚體
                 ctx.moveTo(halfL * 0.88, 0);
                 ctx.quadraticCurveTo(halfL * 0.55, -halfH * 0.86, 0, -halfH * 0.88);
                 ctx.quadraticCurveTo(-halfL * 0.45, -halfH * 0.72, -halfL * 0.72, -halfH * 0.16);
@@ -1365,10 +1403,8 @@
             ctx.fillStyle = bodyGrad;
             ctx.fill();
 
-            // 限制後續紋理在魚身內
             ctx.clip();
 
-            // 細膩魚鱗光澤網紋
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
             ctx.lineWidth = 0.85;
             const stepX = Math.max(7, L * 0.042);
@@ -1382,9 +1418,7 @@
                 }
             }
 
-            // 4. 各魚種專屬生物特徵斑紋（洄遊吧圖鑑特徵）
             if (species.pattern === 'three_arcs') {
-                // 花身鯻：三條向下彎曲深褐色弧帶
                 ctx.strokeStyle = 'rgba(69, 39, 18, 0.82)';
                 ctx.lineWidth = Math.max(3, H * 0.085);
                 for (let a = 0; a < 3; a++) {
@@ -1394,7 +1428,6 @@
                     ctx.stroke();
                 }
             } else if (species.pattern === 'mullet_stripes') {
-                // 烏魚：細密暗色縱線
                 ctx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
                 ctx.lineWidth = 1.4;
                 for (let s = -4; s <= 3; s++) {
@@ -1404,13 +1437,11 @@
                     ctx.stroke();
                 }
             } else if (species.pattern === 'gill_spot') {
-                // 刺鯧：鰓蓋後方圓形黑斑
                 ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
                 ctx.beginPath();
                 ctx.arc(halfL * 0.34, -halfH * 0.12, H * 0.13, 0, Math.PI * 2);
                 ctx.fill();
             } else if (species.pattern === 'gold_lines') {
-                // 白毛：金褐色細密縱線
                 ctx.strokeStyle = 'rgba(180, 120, 30, 0.45)';
                 ctx.lineWidth = 1.6;
                 for (let s = -4; s <= 4; s++) {
@@ -1420,7 +1451,6 @@
                     ctx.stroke();
                 }
             } else if (species.pattern === 'star_dots') {
-                // 星雞魚：整齊排列深褐色星點
                 ctx.fillStyle = 'rgba(68, 44, 24, 0.72)';
                 for (let row = 0; row < 4; row++) {
                     for (let col = 0; col < 9; col++) {
@@ -1432,7 +1462,6 @@
                     }
                 }
             } else if (species.pattern === 'red_gold_band') {
-                // 赤鯮：背鰭下方三塊金黃雲狀斑
                 ctx.fillStyle = 'rgba(250, 204, 21, 0.72)';
                 [0.24, 0.0, -0.24].forEach(bx => {
                     ctx.beginPath();
@@ -1440,13 +1469,11 @@
                     ctx.fill();
                 });
             } else if (species.pattern === 'operculum_spot') {
-                // 吉打副葉鰺：鰓蓋上緣黑圓斑
                 ctx.fillStyle = '#090d16';
                 ctx.beginPath();
                 ctx.arc(halfL * 0.44, -halfH * 0.15, H * 0.11, 0, Math.PI * 2);
                 ctx.fill();
             } else if (species.pattern === 'black_speckles') {
-                // 巴布亞鰺：散落小黑點
                 ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
                 const pts = [[0.2, -0.2], [0.05, 0.12], [-0.12, -0.25], [-0.25, 0.08], [0.12, 0.24], [-0.35, -0.1], [0.28, 0.05]];
                 pts.forEach(([px, py]) => {
@@ -1455,7 +1482,6 @@
                     ctx.fill();
                 });
             } else if (species.pattern === 'gt_scutes') {
-                // 牛港鰺：尾柄強硬稜鱗刻痕
                 ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
                 ctx.lineWidth = 2;
                 for (let k = 0; k < 7; k++) {
@@ -1467,7 +1493,6 @@
                     ctx.stroke();
                 }
             } else if (species.pattern === 'mahi_dots') {
-                // 鬼頭刀：寶藍色星點
                 ctx.fillStyle = '#1d4ed8';
                 for (let i = 0; i < 14; i++) {
                     const mx = halfL * (0.38 - i * 0.068);
@@ -1478,7 +1503,6 @@
                 }
             }
 
-            // 側線高光弧線
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
@@ -1486,23 +1510,20 @@
             ctx.quadraticCurveTo(halfL * 0.1, -halfH * 0.28, -halfL * 0.68, 0);
             ctx.stroke();
 
-            // 腹部自然高光
             const bellySheen = ctx.createLinearGradient(0, halfH * 0.15, 0, halfH * 0.85);
             bellySheen.addColorStop(0, 'rgba(255,255,255,0)');
             bellySheen.addColorStop(1, 'rgba(255,255,255,0.45)');
             ctx.fillStyle = bellySheen;
             ctx.fillRect(-halfL, 0, L * 2, halfH);
 
-            ctx.restore(); // 結束 clip
+            ctx.restore();
 
-            // 5. 鰓蓋弧線與胸鰭
             ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
             ctx.lineWidth = Math.max(1.6, L * 0.008);
             ctx.beginPath();
             ctx.arc(halfL * 0.44, 0, halfH * 0.54, -Math.PI * 0.36, Math.PI * 0.38);
             ctx.stroke();
 
-            // 立體半透明胸鰭
             ctx.save();
             ctx.fillStyle = species.finColor;
             ctx.globalAlpha = 0.82;
@@ -1514,7 +1535,6 @@
             ctx.fill();
             ctx.restore();
 
-            // 6. 寫實眼睛（外虹膜＋深邃瞳孔＋角膜高光）
             const eyeX = halfL * 0.62;
             const eyeY = -halfH * 0.16;
             const eyeR = Math.max(4.5, H * 0.13);
@@ -1536,7 +1556,6 @@
             ctx.arc(eyeX - eyeR * 0.24, eyeY - eyeR * 0.26, eyeR * 0.24, 0, Math.PI * 2);
             ctx.fill();
 
-            // 嘴裂線
             ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
@@ -1552,8 +1571,8 @@
         const ctx = canvas.getContext('2d');
 
         const game = {
-            location: 'stream', // 'stream' | 'shore' | 'ocean'
-            phase: 'IDLE',      // 'IDLE' | 'CHARGING' | 'CASTING' | 'WAITING' | 'BITING' | 'FIGHTING' | 'SHOWCASE'
+            location: 'stream',
+            phase: 'IDLE',
             time: 0,
             chargePower: 0,
             chargeDir: 1,
@@ -1681,14 +1700,12 @@
         function drawStreamScene(ctx, w, h, t) {
             const horizonY = h * 0.50;
 
-            // 自然山谷天空微光
             const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
             skyGrad.addColorStop(0, '#93c5fd');
             skyGrad.addColorStop(1, '#e0f2fe');
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, w, horizonY);
 
-            // 遠方山林綠意
             ctx.fillStyle = '#1e3f20';
             ctx.beginPath();
             ctx.moveTo(0, horizonY);
@@ -1698,7 +1715,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 左側裂紋與濕潤反光灰色花崗岩壁
             const leftRockGrad = ctx.createLinearGradient(0, 0, w * 0.34, horizonY);
             leftRockGrad.addColorStop(0, '#374151');
             leftRockGrad.addColorStop(0.55, '#4b5563');
@@ -1713,7 +1729,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 左岩壁節理裂紋與濕潤高光
             ctx.strokeStyle = 'rgba(15, 23, 42, 0.58)';
             ctx.lineWidth = 2.4;
             for (let i = 0; i < 7; i++) {
@@ -1724,7 +1739,6 @@
                 ctx.stroke();
             }
 
-            // 右側層疊花崗岩峭壁
             const rightRockGrad = ctx.createLinearGradient(w * 0.42, 0, w, horizonY);
             rightRockGrad.addColorStop(0, '#4b5563');
             rightRockGrad.addColorStop(0.45, '#6b7280');
@@ -1739,7 +1753,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 右岩壁立體節理面與濕潤高光
             ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
             ctx.beginPath();
             ctx.moveTo(w * 0.62, h * 0.08);
@@ -1758,10 +1771,8 @@
                 ctx.stroke();
             }
 
-            // 左上方兩段式動態瀑布（x ≈ 34%）
             const wfX = w * 0.34;
             const wfW = Math.max(36, w * 0.058);
-            // 上段瀑布
             const wfGrad1 = ctx.createLinearGradient(wfX - wfW * 0.5, 0, wfX + wfW * 0.5, 0);
             wfGrad1.addColorStop(0, 'rgba(226, 232, 240, 0.85)');
             wfGrad1.addColorStop(0.5, '#ffffff');
@@ -1775,13 +1786,11 @@
             ctx.closePath();
             ctx.fill();
 
-            // 中段岩階轉折白沫
             ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
             ctx.beginPath();
             ctx.ellipse(wfX, h * 0.27, wfW * 0.65, 11, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 下段瀑布落入溪潭
             ctx.fillStyle = wfGrad1;
             ctx.beginPath();
             ctx.moveTo(wfX - wfW * 0.52, h * 0.27);
@@ -1791,7 +1800,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 動態水絲紋理
             ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
             ctx.lineWidth = 2;
             const flowOffset = (t * 140) % 28;
@@ -1806,7 +1814,6 @@
             }
             ctx.setLineDash([]);
 
-            // 中央靠水際的鮮綠色灌木叢（x ≈ 52%）
             const bushX = w * 0.52;
             const bushY = horizonY - 4;
             const bushClusters = [
@@ -1826,7 +1833,6 @@
                 ctx.fill();
             });
 
-            // 清澈藍綠色溪潭水面與透視溪底鵝卵石
             const waterGrad = ctx.createLinearGradient(0, horizonY, 0, h);
             waterGrad.addColorStop(0, '#0f5c5c');
             waterGrad.addColorStop(0.38, '#177572');
@@ -1835,7 +1841,6 @@
             ctx.fillStyle = waterGrad;
             ctx.fillRect(0, horizonY, w, h - horizonY);
 
-            // 近處透視溪底鵝卵石床（半透明水底細節）
             ctx.save();
             for (let p = 0; p < 34; p++) {
                 const px = ((p * 197) % 100) * 0.01 * w;
@@ -1849,7 +1854,6 @@
             }
             ctx.restore();
 
-            // 灌木與岩壁在水面的綠色倒影
             const refGrad = ctx.createLinearGradient(0, horizonY, 0, horizonY + (h - horizonY) * 0.48);
             refGrad.addColorStop(0, 'rgba(22, 163, 74, 0.38)');
             refGrad.addColorStop(1, 'rgba(22, 163, 74, 0)');
@@ -1858,14 +1862,12 @@
             ctx.ellipse(bushX, horizonY + 35, 95, 55, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 瀑布落水點與溪潭露出岩石周圍的白色泡沫
             const foamPulse = 1 + Math.sin(t * 3.5) * 0.06;
             ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
             ctx.beginPath();
             ctx.ellipse(wfX, horizonY + 8, wfW * 1.15 * foamPulse, 14, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 水面細碎動態波紋
             ctx.strokeStyle = 'rgba(207, 250, 254, 0.24)';
             ctx.lineWidth = 1.6;
             for (let row = 0; row < 18; row++) {
@@ -1882,20 +1884,17 @@
                 }
             }
 
-            // 溪潭中露出的寫實岩石與白沫（左前與右前）
             drawWaterRock(ctx, w * 0.18, horizonY + (h - horizonY) * 0.16, 62, 26, t);
             drawWaterRock(ctx, w * 0.74, horizonY + (h - horizonY) * 0.10, 38, 17, t + 1);
             drawWaterRock(ctx, w * 0.81, horizonY + (h - horizonY) * 0.11, 28, 14, t + 2);
         }
 
         function drawWaterRock(ctx, x, y, rx, ry, t) {
-            // 岩石周圍白色泡沫
             ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
             ctx.beginPath();
             ctx.ellipse(x, y + ry * 0.55, rx * (1.22 + Math.sin(t * 3) * 0.05), ry * 0.52, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 岩石本體
             const rGrad = ctx.createLinearGradient(x, y - ry, x, y + ry);
             rGrad.addColorStop(0, '#9ca3af');
             rGrad.addColorStop(0.55, '#6b7280');
@@ -1912,7 +1911,6 @@
         function drawShoreScene(ctx, w, h, t) {
             const horizonY = h * 0.44;
 
-            // 晴朗海岸天空
             const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
             skyGrad.addColorStop(0, '#1d4ed8');
             skyGrad.addColorStop(0.65, '#60a5fa');
@@ -1920,7 +1918,6 @@
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, w, horizonY);
 
-            // 遠方海岬與白色燈塔
             ctx.fillStyle = '#334155';
             ctx.beginPath();
             ctx.moveTo(w * 0.66, horizonY);
@@ -1935,7 +1932,6 @@
             ctx.fillStyle = '#ef4444';
             ctx.fillRect(lhX - 5, lhY - 28, 10, 5);
 
-            // 湛藍沿岸海域
             const seaGrad = ctx.createLinearGradient(0, horizonY, 0, h);
             seaGrad.addColorStop(0, '#0369a1');
             seaGrad.addColorStop(0.45, '#0284c7');
@@ -1943,7 +1939,6 @@
             ctx.fillStyle = seaGrad;
             ctx.fillRect(0, horizonY, w, h - horizonY);
 
-            // 海面波光與湧浪
             for (let row = 0; row < 20; row++) {
                 const prog = row / 20;
                 const wy = horizonY + 8 + prog * prog * (h - horizonY - 12);
@@ -1959,7 +1954,6 @@
                 }
             }
 
-            // 左側玄武岩岸礁與拍岸白浪
             const rockGrad = ctx.createLinearGradient(0, horizonY - 30, w * 0.28, h);
             rockGrad.addColorStop(0, '#334155');
             rockGrad.addColorStop(1, '#0f172a');
@@ -1973,7 +1967,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 拍岸浪花白沫
             const surfPulse = 1 + Math.sin(t * 3.2) * 0.14;
             ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
             ctx.beginPath();
@@ -1984,7 +1977,6 @@
         function drawOceanScene(ctx, w, h, t) {
             const horizonY = h * 0.42;
 
-            // 遠洋亮麗藍天與層雲
             const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
             skyGrad.addColorStop(0, '#0284c7');
             skyGrad.addColorStop(0.7, '#38bdf8');
@@ -1992,7 +1984,6 @@
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, w, horizonY);
 
-            // 遠方積雲
             ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
             [[0.22, 0.24, 52], [0.27, 0.22, 64], [0.33, 0.25, 48], [0.74, 0.26, 56], [0.80, 0.24, 46]].forEach(([cx, cy, cr]) => {
                 ctx.beginPath();
@@ -2000,7 +1991,6 @@
                 ctx.fill();
             });
 
-            // 深邃黑潮藍海
             const oceanGrad = ctx.createLinearGradient(0, horizonY, 0, h);
             oceanGrad.addColorStop(0, '#0c4a6e');
             oceanGrad.addColorStop(0.45, '#075985');
@@ -2008,7 +1998,6 @@
             ctx.fillStyle = oceanGrad;
             ctx.fillRect(0, horizonY, w, h - horizonY);
 
-            // 陽光波光閃爍
             for (let row = 0; row < 22; row++) {
                 const prog = row / 22;
                 const wy = horizonY + 6 + prog * prog * (h - horizonY - 10);
@@ -2024,7 +2013,6 @@
                 }
             }
 
-            // 遠洋海釣船船首白色舷牆與不鏽鋼護欄（左側邊緣）
             ctx.fillStyle = '#e2e8f0';
             ctx.beginPath();
             ctx.moveTo(0, h * 0.74);
@@ -2071,7 +2059,6 @@
 
             ctx.save();
 
-            // 1. 黑黃漸細碳纖維海釣竿
             const segs = 24;
             for (let i = 0; i < segs; i++) {
                 const t1 = i / segs;
@@ -2087,7 +2074,6 @@
                 ctx.stroke();
             }
 
-            // 陶瓷導環
             [0.35, 0.53, 0.69, 0.84, 0.98].forEach(gt => {
                 const gp = evalQuadBezier(baseX, baseY, ctrlX, ctrlY, tipX, tipY, gt);
                 ctx.fillStyle = '#334155';
@@ -2096,7 +2082,6 @@
                 ctx.fill();
             });
 
-            // 2. 軟木輪座、紡車式捲線器與第一人稱雙手
             const gripP1 = evalQuadBezier(baseX, baseY, ctrlX, ctrlY, tipX, tipY, 0.02);
             const gripP2 = evalQuadBezier(baseX, baseY, ctrlX, ctrlY, tipX, tipY, 0.24);
             const angle = Math.atan2(gripP2.y - gripP1.y, gripP2.x - gripP1.x);
@@ -2106,7 +2091,6 @@
             ctx.rotate(angle);
             ctx.scale(scale, scale);
 
-            // 軟木握把
             const corkGrad = ctx.createLinearGradient(0, -11, 0, 11);
             corkGrad.addColorStop(0, '#b47b49');
             corkGrad.addColorStop(0.5, '#d69e66');
@@ -2116,13 +2100,11 @@
             ctx.roundRect(-22, -10, 125, 20, 8);
             ctx.fill();
 
-            // 紡車式捲線器機身與螢光黃母線線杯
             ctx.fillStyle = '#111827';
             ctx.beginPath();
             ctx.roundRect(36, 4, 42, 34, 8);
             ctx.fill();
 
-            // 螢光黃尼龍線杯
             ctx.fillStyle = '#bef264';
             ctx.beginPath();
             ctx.roundRect(42, 11, 30, 22, 4);
@@ -2136,7 +2118,6 @@
                 ctx.stroke();
             }
 
-            // 旋轉搖臂與左手握持握丸
             const hubX = 56;
             const hubY = 22;
             const armR = 24;
@@ -2150,7 +2131,6 @@
             ctx.lineTo(knobX, knobY);
             ctx.stroke();
 
-            // 左前臂與左手（握住搖臂隨捲線畫圓）
             const skinGrad = ctx.createLinearGradient(0, 0, 0, 50);
             skinGrad.addColorStop(0, '#f3c19d');
             skinGrad.addColorStop(1, '#d99b72');
@@ -2164,7 +2144,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 左手拳頭與運動手錶帶
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(knobX - 12, knobY + 26, 26, 7);
 
@@ -2173,13 +2152,11 @@
             ctx.roundRect(knobX - 13, knobY - 12, 26, 26, 9);
             ctx.fill();
 
-            // 黑色 T 型捲線握丸
             ctx.fillStyle = '#0f172a';
             ctx.beginPath();
             ctx.roundRect(knobX - 9, knobY - 15, 18, 9, 4);
             ctx.fill();
 
-            // 右手握持軟木輪座與右前臂
             ctx.fillStyle = skinGrad;
             ctx.beginPath();
             ctx.moveTo(48, 86);
@@ -2202,7 +2179,6 @@
             const bx = bobber.x * w;
             const by = bobber.y * h + (isBiting ? Math.sin(t * 28) * 6 : Math.sin(t * 3.2) * 2.5);
 
-            // 拋物線釣線（竿尖連至浮標）
             ctx.save();
             ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
             ctx.lineWidth = 1.4;
@@ -2213,7 +2189,6 @@
             ctx.quadraticCurveTo(midX, midY, bx, by - 8);
             ctx.stroke();
 
-            // 水面擴散同心漣漪
             const rippleR = ((t * 24) % 26) + 6;
             ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - rippleR / 32) * 0.65})`;
             ctx.lineWidth = 1.5;
@@ -2221,7 +2196,6 @@
             ctx.ellipse(bx, by + 3, rippleR, rippleR * 0.36, 0, 0, Math.PI * 2);
             ctx.stroke();
 
-            // 亮橘白雙色浮標
             ctx.fillStyle = '#f97316';
             ctx.beginPath();
             ctx.arc(bx, by - 4, 6.5, Math.PI, 0);
@@ -2232,7 +2206,6 @@
             ctx.arc(bx, by - 4, 6.5, 0, Math.PI);
             ctx.fill();
 
-            // 浮標天線標尾
             ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = 2.4;
             ctx.beginPath();
@@ -2251,7 +2224,6 @@
 
             ctx.save();
 
-            // 1. 釣手前臂與手掌（從上方伸入握持控魚器）
             const skinGrad = ctx.createLinearGradient(cx - 20, 0, cx + 25, clampY);
             skinGrad.addColorStop(0, '#d99b72');
             skinGrad.addColorStop(1, '#f3c19d');
@@ -2264,13 +2236,11 @@
             ctx.closePath();
             ctx.fill();
 
-            // 控魚器黑色防滑握柄
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
             ctx.roundRect(cx - 12, clampY - 76, 24, 52, 6);
             ctx.fill();
 
-            // 手指環握握柄
             ctx.fillStyle = '#eab38f';
             for (let f = 0; f < 4; f++) {
                 ctx.beginPath();
@@ -2278,7 +2248,6 @@
                 ctx.fill();
             }
 
-            // 不鏽鋼控魚器金屬夾頭
             ctx.strokeStyle = '#e2e8f0';
             ctx.lineWidth = 4;
             ctx.beginPath();
@@ -2287,14 +2256,12 @@
             ctx.arc(cx, clampY - 3, 9, -Math.PI * 0.5, Math.PI * 1.15);
             ctx.stroke();
 
-            // 2. 垂直懸吊於畫面正中央的寫實大魚
             ctx.save();
             ctx.translate(cx, clampY + fishLen * 0.44);
             ctx.rotate(sway);
             drawRealisticFish(ctx, species, fishLen, true);
             ctx.restore();
 
-            // 3. 魚尾滴落晶瑩水珠動畫
             const dropProg = (t * 1.4) % 1;
             const dropY = clampY + fishLen * 0.92 + dropProg * 46;
             ctx.fillStyle = `rgba(224, 242, 254, ${(1 - dropProg) * 0.85})`;
@@ -2445,7 +2412,6 @@
             game.fight.reeling = false;
             SoundFX.playCatch();
 
-            // 記錄於圖鑑
             const prev = game.records[species.id];
             if (!prev) {
                 game.records[species.id] = { count: 1, maxWt: weightKg, maxLen: lengthCm };
@@ -2460,7 +2426,6 @@
             updateDexBadge();
             saveCatchToCloud(species, lengthCm, weightKg);
 
-            // 更新特寫資料卡
             const rarityEl = document.getElementById('catch-rarity');
             rarityEl.textContent = species.rarity;
             rarityEl.style.background = `${species.rarityColor}28`;
@@ -2539,7 +2504,6 @@
             game.time += dt;
             game.rodYaw += (game.targetRodYaw - game.rodYaw) * Math.min(1, dt * 8);
 
-            // 起魚特寫時流暢向下收折釣竿
             const targetStow = game.phase === 'SHOWCASE' ? 1 : 0;
             game.stowProgress += (targetStow - game.stowProgress) * Math.min(1, dt * 6);
 
@@ -2587,7 +2551,6 @@
                     f.fishRunDir = Math.random() < 0.5 ? -1 : 1;
                 }
 
-                // 魚群左右衝刺與拉竿方向對抗
                 const fishPullX = f.fishRunDir * 0.45;
                 const alignBonus = Math.abs(game.rodYaw - (-fishPullX)) < 0.45 ? 1.25 : 0.85;
 
@@ -2600,7 +2563,6 @@
                     f.stamina = Math.max(0, f.stamina - 14 * alignBonus * dt);
                     SoundFX.playReelClick(false);
                 } else {
-                    // 放開捲線卸力散熱
                     f.tension -= 26 * dt;
                     if (f.tension > 58) {
                         f.dist = Math.min(f.maxDist + 4, f.dist + 1.3 * f.species.power * dt);
@@ -2608,19 +2570,15 @@
                     }
                 }
 
-                // 魚群突然暴衝張力波動
                 f.tension += Math.sin(game.time * 6.5) * 6 * dt;
                 f.tension = Math.max(12, Math.min(100, f.tension));
 
-                // 釣竿隨張力劇烈彎曲
                 game.rodBend = 0.35 + (f.tension / 100) * 0.72 + Math.sin(game.time * 18) * 0.03;
 
-                // 浮標隨魚群位置靠近岸邊
                 const distRatio = f.dist / f.maxDist;
                 game.bobber.x = 0.50 + fishPullX * 0.28 * distRatio;
                 game.bobber.y = 0.76 - distRatio * 0.18;
 
-                // 更新 HUD
                 document.getElementById('fight-dist-text').textContent = `${f.dist.toFixed(1)} m`;
                 const stamPct = Math.max(0, (f.stamina / f.maxStamina) * 100);
                 document.getElementById('stamina-fill').style.width = `${stamPct.toFixed(1)}%`;
@@ -2654,15 +2612,12 @@
             const { w, h } = getViewSize();
             ctx.clearRect(0, 0, w, h);
 
-            // 1. 繪製當前寫實釣場
             if (game.location === 'stream') drawStreamScene(ctx, w, h, game.time);
             else if (game.location === 'shore') drawShoreScene(ctx, w, h, game.time);
             else drawOceanScene(ctx, w, h, game.time);
 
-            // 2. 繪製第一人稱雙手握竿與旋轉捲線器
             drawFirstPersonRig(ctx, w, h, game.rodYaw, game.rodBend, game.crankAngle, rodTipPos, game.stowProgress);
 
-            // 3. 繪製拋投中或水面漂浮的浮標與釣線
             if (game.phase === 'CASTING') {
                 const p = game.castProgress;
                 const arcBobber = {
@@ -2674,7 +2629,6 @@
                 drawBobberAndLine(ctx, w, h, rodTipPos, game.bobber, game.phase === 'BITING', game.time);
             }
 
-            // 4. 起魚特寫：畫面正中央人手握持不鏽鋼控魚器垂直懸吊大魚
             if (game.phase === 'SHOWCASE' && game.fight.species) {
                 drawGripperShowcase(ctx, w, h, game.fight.species, game.time);
             }
@@ -2683,7 +2637,6 @@
         }
 
         /* ==================== 13. 互動事件綁定（手機全觸控＋電腦滑鼠鍵盤） ==================== */
-        // 釣場切換
         document.querySelectorAll('.loc-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const targetLoc = btn.dataset.loc;
@@ -2695,10 +2648,12 @@
             });
         });
 
-        // 圖鑑開啟與關閉
         document.getElementById('btn-dex').addEventListener('click', () => {
             renderDexModal();
             document.getElementById('dex-modal').classList.remove('hidden');
+            if (studentSession.role === 'student' && studentSession.fullId) {
+                loadCloudFishingDex();
+            }
         });
         document.getElementById('btn-close-dex').addEventListener('click', () => {
             document.getElementById('dex-modal').classList.add('hidden');
@@ -2709,7 +2664,6 @@
             }
         });
 
-        // 學號綁定彈窗事件
         document.getElementById('btn-student-bind').addEventListener('click', () => {
             document.getElementById('bind-sid-input').value = studentSession.fullId || '';
             document.getElementById('bind-err-text').classList.add('hidden');
@@ -2758,7 +2712,6 @@
             loadCloudFishingDex();
         });
 
-        // 主作釣操作按鈕
         const mainBtn = document.getElementById('btn-main-action');
         function handleMainPressDown() {
             if (game.phase === 'IDLE') beginCharge();
@@ -2778,7 +2731,6 @@
         window.addEventListener('touchend', handleMainPressUp);
         window.addEventListener('touchcancel', handleMainPressUp);
 
-        // 左右控竿觸控鈕
         const leftSteerBtn = document.getElementById('btn-steer-left');
         const rightSteerBtn = document.getElementById('btn-steer-right');
 
@@ -2795,7 +2747,6 @@
         window.addEventListener('mouseup', () => setSteerDirection(0));
         window.addEventListener('touchend', () => setSteerDirection(0));
 
-        // 畫布直接觸控與滑鼠互動（按住水域蓄力 / 揚竿 / 按住捲線並左右滑動控竿）
         canvas.addEventListener('mousedown', (e) => {
             const { w, h } = getViewSize();
             const xr = (e.clientX / w) * 2 - 1;
@@ -2843,7 +2794,6 @@
             }
         }, { passive: true });
 
-        // 鍵盤操作支援（空白鍵拋竿/揚竿/捲線，A/D 或左右方向鍵控竿）
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space') {
                 e.preventDefault();
@@ -2863,7 +2813,6 @@
             }
         });
 
-        // 啟動遊戲首幀並自動同步學號雲端圖鑑
         readMainIslandSession();
         if (studentSession.role === 'student' && studentSession.fullId) {
             applyStudentRecords(studentSession.fullId);
@@ -2875,7 +2824,6 @@
         syncControlsUI();
         requestAnimationFrame(renderFrame);
 
-        // 當手機瀏覽器從背景切回、或透過上一頁/下一頁返回此頁面時，重新同步學號與雲端圖鑑
         function resyncFishingSessionAndDex() {
             const prevSid = studentSession.fullId;
             readMainIslandSession();
@@ -2900,142 +2848,5 @@
             }
         });
     </script>
-<script>
-(function () {
-  const SHEET_ID = '1_fpRDsoZsrCRSIo-Vou9EzJF6Kn9SlmmpfPoXK1vNkI';
-
-  // 1. 手機直式防遮擋：自動量測頂部按鈕列高度，將操作提示條移至其下方 10px
-  function adjustMobileHintPosition() {
-    if (window.innerWidth > 680) return;
-    const allEls = Array.from(document.querySelectorAll('div, p, span'));
-    const hintEl = allEls.find(el =>
-      el.children.length === 0 &&
-      el.textContent &&
-      el.textContent.includes('按住下方') &&
-      el.textContent.includes('拋竿')
-    );
-    const dexBtn = allEls.find(el =>
-      el.textContent &&
-      el.textContent.includes('魚類圖鑑') &&
-      el.getBoundingClientRect().height > 0 &&
-      el.getBoundingClientRect().height < 60
-    );
-    if (hintEl && dexBtn) {
-      const box = hintEl.parentElement && hintEl.parentElement.getBoundingClientRect().height < 70
-        ? hintEl.parentElement
-        : hintEl;
-      const bottomY = dexBtn.getBoundingClientRect().bottom;
-      if (box.getBoundingClientRect().top < bottomY + 6) {
-        box.style.position = 'fixed';
-        box.style.top = Math.round(bottomY + 10) + 'px';
-        box.style.left = '50%';
-        box.style.transform = 'translateX(-50%)';
-        box.style.zIndex = '25';
-        box.style.whiteSpace = 'nowrap';
-      }
-    }
-  }
-
-  // 2. 跨裝置同步：透過 Google 試算表公開接口直讀「釣魚圖鑑」分頁（與電腦紀錄即時合併）
-  function syncDexViaSheetGviz(studentId) {
-    const cleanId = String(studentId || '').trim().toUpperCase();
-    if (!cleanId) return;
-    const cbName = '__fishingDexGviz_' + Math.random().toString(36).slice(2);
-    const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); }, 6000);
-    function cleanup() {
-      clearTimeout(timer);
-      delete window[cbName];
-      if (script.parentNode) script.parentNode.removeChild(script);
-    }
-    window[cbName] = function (resp) {
-      cleanup();
-      const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
-      const cloudRecords = {};
-      rows.forEach(r => {
-        const c = r.c || [];
-        const rowSid = String((c[1] && (c[1].f || c[1].v)) || '').trim().toUpperCase();
-        const fishId = String((c[4] && (c[4].f || c[4].v)) || '').trim();
-        if (rowSid === cleanId && fishId) {
-          cloudRecords[fishId] = {
-            count: Number(c[6] && c[6].v) || 1,
-            maxLen: Number(c[7] && c[7].v) || 0,
-            maxWt: Number(c[8] && c[8].v) || 0
-          };
-        }
-      });
-      if (Object.keys(cloudRecords).length === 0) return;
-
-      // 合併進本機所有常見的圖鑑儲存鍵並刷新畫面
-      const candidateKeys = [
-        `fgu_fishing_dex_${cleanId}`,
-        `fishing_dex_${cleanId}`,
-        'fgu_fishing_dex_v1',
-        'fishingDex'
-      ];
-      candidateKeys.forEach(k => {
-        try {
-          const prev = JSON.parse(localStorage.getItem(k) || '{}') || {};
-          const merged = Object.assign({}, prev);
-          Object.keys(cloudRecords).forEach(fid => {
-            const oldItem = merged[fid] || {};
-            const newItem = cloudRecords[fid];
-            merged[fid] = {
-              count: Math.max(Number(oldItem.count) || 0, newItem.count),
-              maxLen: Math.max(Number(oldItem.maxLen) || 0, newItem.maxLen),
-              maxWt: Math.max(Number(oldItem.maxWt) || 0, newItem.maxWt)
-            };
-          });
-          localStorage.setItem(k, JSON.stringify(merged));
-        } catch (e) {}
-      });
-
-      if (typeof window.loadCloudFishingDex === 'function') {
-        try { window.loadCloudFishingDex(cleanId); } catch (e) {}
-      }
-      if (typeof window.updateDexUI === 'function') {
-        try { window.updateDexUI(); } catch (e) {}
-      }
-      // 同步更新頂部「魚類圖鑑 X/12」計數顯示
-      const totalUnique = Object.keys(cloudRecords).length;
-      document.querySelectorAll('button, div, span').forEach(el => {
-        if (el.children.length === 0 && /^\d+\/12$/.test(el.textContent.trim())) {
-          const curNum = parseInt(el.textContent.trim().split('/')[0], 10) || 0;
-          if (totalUnique > curNum) el.textContent = `${totalUnique}/12`;
-        }
-      });
-    };
-    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${encodeURIComponent('釣魚圖鑑')}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
-    script.onerror = cleanup;
-    document.head.appendChild(script);
-  }
-
-  function getActiveStudentId() {
-    try {
-      const s = JSON.parse(sessionStorage.getItem('fgu_econ_island_session_v1') || '{}');
-      if (s && s.fullId) return String(s.fullId).trim().toUpperCase();
-    } catch (e) {}
-    const badge = Array.from(document.querySelectorAll('span, div, button')).find(el =>
-      el.children.length === 0 && /^[A-Z0-9]{7,10}$/.test(el.textContent.trim())
-    );
-    return badge ? badge.textContent.trim() : '';
-  }
-
-  window.addEventListener('load', () => {
-    setTimeout(adjustMobileHintPosition, 200);
-    setTimeout(adjustMobileHintPosition, 800);
-    const sid = getActiveStudentId();
-    if (sid) syncDexViaSheetGviz(sid);
-  });
-  window.addEventListener('resize', adjustMobileHintPosition);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      adjustMobileHintPosition();
-      const sid = getActiveStudentId();
-      if (sid) syncDexViaSheetGviz(sid);
-    }
-  });
-})();
-</script>
 </body>
 </html>
