@@ -137,51 +137,51 @@
     </div>
   </header>
 
-  <!-- 歡迎來到【新手村】訪客乘船登島歡迎詞彈窗 -->
-  <div id="village-welcome-modal" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
-    <div class="bg-[#fcfaf5] rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-2 border-[#cce3d0] space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3d7a47] to-[#2b7a9b] flex items-center justify-center text-2xl shadow-sm">⛵</div>
-          <div>
-            <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">訪客啟航抵達</span>
-            <h2 class="text-xl font-black text-slate-800 mt-0.5">歡迎來到【新手村】！</h2>
+      <!-- 歡迎來到【新手村】訪客乘船登島歡迎詞彈窗 -->
+      <div id="village-welcome-modal" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-[#fcfaf5] rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-2 border-[#cce3d0] space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3d7a47] to-[#2b7a9b] flex items-center justify-center text-2xl shadow-sm">⛵</div>
+              <div>
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">訪客啟航抵達</span>
+                <h2 class="text-xl font-black text-slate-800 mt-0.5">歡迎來到【新手村】！</h2>
+              </div>
+            </div>
+            <button type="button" onclick="closeVillageWelcomeModal(false)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
           </div>
+
+          <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2.5">
+            <p class="font-bold text-slate-800">剛踏入這座學習島嶼的冒險者，對大學生活還充滿好奇與未知嗎？</p>
+            <p>在正式前往「揪團練功」與「百岳修煉島」挑戰之前，先來村子裡坐坐吧！這裡收藏了學長姐們走過的真實足跡——無論是飛往海外的跨海遠征記、課堂與專題的技能樹養成、熱血沸騰的公會大冒險，還是搶先踏入企業的前哨戰紀錄，都是最真實的過來人經驗談。</p>
+            <p class="font-bold text-[#285932]">點選下方感興趣的冒險標籤，看看未來的你，可以在這裡解鎖哪些精彩劇情！</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="enterVillageWithTag('跨海遠征記')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+              <div class="text-xs font-black text-[#3d7a47]">✈️ #跨海遠征記</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">海外姐妹校交換故事</div>
+            </button>
+            <button type="button" onclick="enterVillageWithTag('技能樹養成')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+              <div class="text-xs font-black text-[#3d7a47]">📊 #技能樹養成</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">經濟模型與數據實作</div>
+            </button>
+            <button type="button" onclick="enterVillageWithTag('公會大冒險')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+              <div class="text-xs font-black text-[#3d7a47]">🚩 #公會大冒險</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">經濟營隊與社團籌辦</div>
+            </button>
+            <button type="button" onclick="enterVillageWithTag('前哨戰紀錄')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+              <div class="text-xs font-black text-[#3d7a47]">🏢 #前哨戰紀錄</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">暑期金控與企業實習</div>
+            </button>
+          </div>
+
+          <button type="button" onclick="enterVillageWithTag('全部')"
+            class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#3d7a47] to-[#2b7a9b] hover:opacity-95 text-white font-black text-sm shadow-md transition">
+            踏入冒險新手村探索 ➔
+          </button>
         </div>
-        <button type="button" onclick="closeVillageWelcomeModal(false)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
       </div>
-
-      <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2.5">
-        <p class="font-bold text-slate-800">剛踏入這座學習島嶼的冒險者，對大學生活還充滿好奇與未知嗎？</p>
-        <p>在正式前往「揪團練功」與「百岳修煉島」挑戰之前，先來村子裡坐坐吧！這裡收藏了學長姐們走過的真實足跡——無論是飛往海外的跨海遠征記、課堂與專題的技能樹養成、熱血沸騰的公會大冒險，還是搶先踏入企業的前哨戰紀錄，都是最真實的過來人經驗談。</p>
-        <p class="font-bold text-[#285932]">點選下方感興趣的冒險標籤，看看未來的你，可以在這裡解鎖哪些精彩劇情！</p>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="enterVillageWithTag('跨海遠征記')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-          <div class="text-xs font-black text-[#3d7a47]">✈️ #跨海遠征記</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">海外姐妹校交換故事</div>
-        </button>
-        <button type="button" onclick="enterVillageWithTag('技能樹養成')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-          <div class="text-xs font-black text-[#3d7a47]">📊 #技能樹養成</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">經濟模型與數據實作</div>
-        </button>
-        <button type="button" onclick="enterVillageWithTag('公會大冒險')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-          <div class="text-xs font-black text-[#3d7a47]">🚩 #公會大冒險</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">經濟營隊與社團籌辦</div>
-        </button>
-        <button type="button" onclick="enterVillageWithTag('前哨戰紀錄')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-          <div class="text-xs font-black text-[#3d7a47]">🏢 #前哨戰紀錄</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">暑期金控與企業實習</div>
-        </button>
-      </div>
-
-      <button type="button" onclick="enterVillageWithTag('全部')"
-        class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#3d7a47] to-[#2b7a9b] hover:opacity-95 text-white font-black text-sm shadow-md transition">
-        踏入冒險新手村探索 ➔
-      </button>
-    </div>
-  </div>
 
   <!-- 身分選擇與學號驗證彈窗 -->
   <div id="role-modal" class="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
@@ -273,9 +273,55 @@
           body: JSON.stringify(Object.assign({ source: 'fgu_island_camp' }, payload))
         });
         state.lastSyncMessage = `✅ 已自動寫入 Google 試算表「${payload.sheetTab}」分頁！`;
+        setTimeout(() => { fetchLiveCampData(true); }, 900);
       } catch (e) {
         state.lastSyncMessage = '⚠️ 試算表寫入失敗，請確認 Apps Script 已部署新版本';
       }
+      if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
+    }
+
+    async function fetchLiveCampData(silent = false) {
+      const targetUrl = getAppsScriptUrl();
+      if (!silent) {
+        state.campLoading = true;
+        if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
+      }
+      try {
+        const res = await fetch(`${targetUrl}?action=getCampData&t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          if (Array.isArray(data.teams)) {
+            const seenKeys = new Set();
+            const mergedTeams = [];
+            data.teams.forEach(t => {
+              const k = `${t.cert}||${t.examDate}||${t.location}`;
+              seenKeys.add(k);
+              const joinedByMe = !!(state.studentFullId && Array.isArray(t.members) && t.members.some(m => String(m.studentId || '').toUpperCase() === state.studentFullId.toUpperCase()));
+              mergedTeams.push(Object.assign({}, t, { joined: joinedByMe }));
+            });
+            DEFAULT_PRACTICE_TEAMS.forEach(dt => {
+              const k = `${dt.cert}||${dt.examDate}||${dt.location}`;
+              if (!seenKeys.has(k)) mergedTeams.push(dt);
+            });
+            PRACTICE_TEAMS.splice(0, PRACTICE_TEAMS.length, ...mergedTeams);
+          }
+          if (Array.isArray(data.notes)) {
+            const seenNoteKeys = new Set();
+            const mergedNotes = [];
+            data.notes.forEach(n => {
+              const k = `${String(n.studentId || '').toUpperCase()}||${n.cert}||${n.summary}`;
+              seenNoteKeys.add(k);
+              mergedNotes.push(n);
+            });
+            DEFAULT_STUDY_NOTES.forEach(dn => {
+              const k = `${String(dn.studentId || '').toUpperCase()}||${dn.cert}||${dn.summary}`;
+              if (!seenNoteKeys.has(k)) mergedNotes.push(dn);
+            });
+            STUDY_NOTES_LIBRARY.splice(0, STUDY_NOTES_LIBRARY.length, ...mergedNotes);
+          }
+        }
+      } catch (e) {}
+      state.campLoading = false;
       if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
     }
 
@@ -411,13 +457,14 @@
       { tag: '前哨戰紀錄', cohort: '111級', author: '王學長', title: '大三暑期金控分行實習開箱：課本上的貨幣銀行學全派上用場', highlight: '提前體驗理財顧問與數位金融作業流程。', equip: '職場即戰力' }
     ];
 
-    const STUDY_NOTES_LIBRARY = [
+    const DEFAULT_STUDY_NOTES = [
       { id: 'n1', cert: '信託業務人員', author: '馬範懿', studentId: '112175101', cohort: '112級', appOrSite: '金融研訓院 APP ＋ 藍色小本歷屆題庫', summary: '先把信託業法與稅制整理成對照表，近 5 屆考古題刷兩遍穩過！' },
       { id: 'n2', cert: '永續發展基礎能力測驗', author: '陳品睿', studentId: '113175105', cohort: '113級', appOrSite: '證基會永續測驗指南網站', summary: '氣候變遷法規與範疇一二三碳盤查定義必考，搭配系上讀書會整理重點很有效率。' },
       { id: 'n3', cert: '生成式AI', author: '陳家佩', studentId: '114175001', cohort: '114級', appOrSite: '資策會生成式 AI 認證官方題庫網站', summary: '著重 Prompt 技巧、生成式 AI 風險與企業導入應用，配合實際操作就能輕鬆理解。' }
     ];
+    const STUDY_NOTES_LIBRARY = DEFAULT_STUDY_NOTES.map(item => Object.assign({}, item));
 
-    const PRACTICE_TEAMS = [
+    const DEFAULT_PRACTICE_TEAMS = [
       {
         id: 'tm1', cert: '永續發展基礎能力測驗', examDate: '2026/12/20 應試梯次',
         leader: '陳品睿', leaderId: '113175105', grade: '113級', location: '圖書館 3F 討論室・每週三 18:30',
@@ -437,6 +484,7 @@
         ]
       }
     ];
+    const PRACTICE_TEAMS = DEFAULT_PRACTICE_TEAMS.map(item => Object.assign({}, item, { members: item.members.map(m => Object.assign({}, m)) }));
 
     const INTERNSHIP_OFFERS = [
       { name: '林宥廷', studentId: '111175108', cohort: '111級', field: '金融銀行', company: '國泰世華商業銀行', role: '個人金融實習生', period: '暑期實習' },
@@ -469,6 +517,7 @@
       calendarOpen: false,
       scriptConfigOpen: false,
       lastSyncMessage: '',
+      campLoading: false,
       peaksCohort: '全部',
       offerFilter: '全部',
       fishingStatus: 'idle', // 'idle' | 'casting' | 'caught'
@@ -501,28 +550,6 @@
         input.value = id;
         document.getElementById('student-id-error').classList.add('hidden');
       }
-    }
-
-    // 同步學號至 localStorage（供釣魚島等子頁面讀取）並產生帶參數連結
-    function persistStudentIdForSubIslands(fullId) {
-      try {
-        if (fullId) {
-          localStorage.setItem('fgudae_current_student_id', fullId);
-          localStorage.setItem('studentId', fullId);
-          localStorage.setItem('fgu_fishing_id', fullId);
-        } else {
-          localStorage.removeItem('fgudae_current_student_id');
-          localStorage.removeItem('studentId');
-          localStorage.removeItem('fgu_fishing_id');
-        }
-      } catch (e) {}
-    }
-
-    function buildFishingUrl() {
-      if (state.role === 'student' && state.studentFullId) {
-        return 'fishing.html?id=' + encodeURIComponent(state.studentFullId);
-      }
-      return 'fishing.html';
     }
 
     /* =========================================================================
@@ -787,17 +814,20 @@
       headGroup.add(hairCap);
 
       if (isFemale) {
+        // 僅包覆後腦勺的半圓柱長髮（只畫背面弧度，絕不擋住正面臉龐）
         const backHair = new THREE.Mesh(
           new THREE.CylinderGeometry(0.21, 0.23, 0.34, 12, 1, false, Math.PI * 0.65, Math.PI * 0.7),
           hairMat
         );
         backHair.position.set(0, -0.1, -0.04);
 
+        // 兩側耳旁垂墜的細長鬢角髮絲
         const sideLockL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.24, 8), hairMat);
         sideLockL.position.set(-0.2, -0.07, 0.03);
         const sideLockR = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.24, 8), hairMat);
         sideLockR.position.set(0.2, -0.07, 0.03);
 
+        // 額頭上方可愛齊瀏海
         const femaleBangs = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.08), hairMat);
         femaleBangs.position.set(0, 0.13, 0.18);
 
@@ -875,10 +905,12 @@
       const seatMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
       const pedalMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
 
+      // 天鵝船浮筒船身
       const body = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), whiteMat);
       body.scale.set(0.92, 0.55, 1.55);
       body.position.y = 0.22;
 
+      // 兩側立體天鵝翅膀
       const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), whiteMat);
       wingL.scale.set(0.28, 0.55, 1.35);
       wingL.position.set(-0.88, 0.48, -0.15);
@@ -889,10 +921,12 @@
       wingR.position.set(0.88, 0.48, -0.15);
       wingR.rotation.z = -0.22;
 
+      // 翹起的天鵝尾羽
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 8), whiteMat);
       tail.position.set(0, 0.55, -1.48);
       tail.rotation.x = -Math.PI * 0.32;
 
+      // 優雅彎曲的天鵝長頸與頭部
       const neckCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 0.45, 1.15),
         new THREE.Vector3(0, 1.15, 1.48),
@@ -914,6 +948,7 @@
       const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkMat);
       eyeR.position.set(0.18, 2.24, 1.68);
 
+      // 雙人腳踏座艙與腳踏板曲柄
       const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.25, 1.25), seatMat);
       cockpit.position.set(0, 0.38, -0.05);
 
@@ -929,6 +964,7 @@
         swanGroup.add(crank, pad);
       }
 
+      // 遮陽頂棚與支柱
       for (const sx of [-0.52, 0.52]) {
         for (const sz of [-0.55, 0.45]) {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 6), whiteMat);
@@ -939,6 +975,7 @@
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.1, 1.28), canopyMat);
       canopy.position.set(0, 1.65, -0.05);
 
+      // 水面波紋圈
       const ripple = new THREE.Mesh(
         new THREE.RingGeometry(1.28, 1.55, 24),
         new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
@@ -965,6 +1002,7 @@
       boatVoyage.active = true;
       cameraAnim.active = false;
 
+      // 立即將鏡頭切換至西側廣角全景位，手機直式螢幕也能完整看見整座龜山島與小船出航
       const isPortrait = window.innerHeight > window.innerWidth;
       camera.position.set(
         boatVoyage.startPos.x - (isPortrait ? 34 : 26),
@@ -1025,6 +1063,7 @@
       sunLight.position.set(28, 48, 26);
       scene.add(sunLight);
 
+      // 不透明湛藍海面（確保水下島基座完全隱藏、看不到島底部）
       const waterGeo = new THREE.PlaneGeometry(340, 340, 56, 56);
       waterGeo.rotateX(-Math.PI / 2);
       waterBasePos = Float32Array.from(waterGeo.attributes.position.array);
@@ -1037,6 +1076,7 @@
       waterMesh.position.y = -0.35;
       scene.add(waterMesh);
 
+      // 西側 U 形圓潤三層山脈（緩坡寬闊山脊 + 錯落有致的自然高低起伏）
       const randMtn = createSeededRandom(202611);
       const mtnLayers = [
         { rad: 74, baseH: 20, rxBase: 19.5, rzBase: 17.5, color: 0x3b634b, count: 10 },
@@ -1061,6 +1101,7 @@
         }
       });
 
+      // 龜山島（側面正對山谷缺口）
       const guishan = new THREE.Group();
       const shell = makeRoundedHill(7.8, 7.6, 12.2, 0x3d7349, false);
       const head = makeRoundedHill(4.6, 5.2, 5.2, 0x4b8556, false);
@@ -1090,6 +1131,7 @@
         scene.add(sp);
       }
 
+      // 雲朵與台灣藍鵲
       for (let c = 0; c < 6; c++) {
         const cg = new THREE.Group();
         for (let b = 0; b < 3; b++) {
@@ -1111,6 +1153,7 @@
         scene.add(magpieObj.group);
       }
 
+      // 五座獨立小島（深埋海床基座看不到底部 + 海岸海浪白沫環 + 樹木植栽 + 男女生角色）
       const shirtPalette = [0xe06d53, 0x3b82f6, 0xeab308, 0x10b981, 0x8b5cf6];
       const hairPalette = [0x1e293b, 0x4a2c18, 0x2c1e16, 0x5c3a21];
       const treePlacements = [
@@ -1189,6 +1232,7 @@
           root.add(shrub);
         });
 
+        // 島嶼專屬建築地標
         if (cfg.id === 'portal') {
           const arch = new THREE.Mesh(
             new THREE.TorusGeometry(1.75, 0.3, 10, 22, Math.PI),
@@ -1289,6 +1333,7 @@
             }
           }
         } else if (cfg.id === 'fishing') {
+          // 釣魚島內側海灣：延伸出海岸的木棧釣魚碼頭、小遮陽傘、釣桶與拿著釣竿的漁夫
           const pier = new THREE.Mesh(
             new THREE.BoxGeometry(2.2, 0.16, 1.05),
             new THREE.MeshStandardMaterial({ color: 0x9c6b43, roughness: 0.85 })
@@ -1308,6 +1353,7 @@
             }
           }
 
+          // 涼亭小遮陽傘與魚桶
           const umbrellaPole = new THREE.Mesh(
             new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8),
             new THREE.MeshStandardMaterial({ color: 0xf8fafc })
@@ -1325,10 +1371,12 @@
           );
           bucket.position.set(-3.6, 0.78, 0.05);
 
+          // 碼頭邊拿著長釣竿的小漁夫
           const fisher = makeStudentCharacter(0xf59e0b, false, 0x1e293b);
           fisher.group.position.set(-3.95, 0.6, -0.3);
           fisher.group.rotation.y = -Math.PI * 0.5;
 
+          // 釣魚島上另外 2 位休閒看海聊天的同學（共 3 人）
           const islandPal1 = makeStudentCharacter(0x10b981, true, 0x4a2c18);
           islandPal1.group.position.set(-1.1, 0.72, 1.35);
           islandPal1.group.rotation.y = -Math.PI * 0.35;
@@ -1350,6 +1398,7 @@
           );
           bobber.position.set(-5.95, -0.15, -0.3);
 
+          // 躍出水面的小魚彩蛋
           jumpingFish = new THREE.Mesh(
             new THREE.ConeGeometry(0.16, 0.6, 8),
             new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.35, roughness: 0.3 })
@@ -1357,6 +1406,7 @@
           jumpingFish.rotation.z = Math.PI * 0.5;
           jumpingFish.position.set(-5.4, -0.4, -1.1);
 
+          // 停泊在釣魚島外側水面上的腳踩天鵝船（完全無遮蔽、不碰觸島岸）
           swanBoat = makePedalSwanBoat();
           swanBoat.position.set(-3.2, -0.18, 3.25);
           swanBoat.rotation.y = -Math.PI * 0.72;
@@ -1369,6 +1419,7 @@
 
           root.add(pier, umbrellaPole, umbrellaTop, bucket, fisher.group, islandPal1.group, islandPal2.group, rod, bobber, jumpingFish, swanBoat);
         } else if (cfg.id === 'jungle') {
+          // 叢林競技島專屬造景：木頭競技擂台、攀爬木架、香蕉桶與小猴子
           const arenaRing = new THREE.Mesh(
             new THREE.CylinderGeometry(1.75, 1.9, 0.25, 18),
             new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
@@ -1381,6 +1432,7 @@
           );
           arenaInner.position.set(0, 0.79, 0.2);
 
+          // 競技雙柱與橫桿
           const poleMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
           const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.6, 8), poleMat);
           postL.position.set(-1.1, 1.9, -0.7);
@@ -1396,6 +1448,7 @@
           );
           banner.position.set(0, 2.75, -0.7);
 
+          // 兩隻小猴子（棕色身體＋圓耳朵＋長尾巴）
           const monkeyMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.75 });
           const faceMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 });
           [[-0.65, 0.35, 0.4], [0.75, 0.45, -0.4]].forEach(([mx, mz, rotY]) => {
@@ -1451,6 +1504,7 @@
         islandGroups[cfg.id] = { group: root, phase: idx * 1.25, cfg };
       });
 
+      // 外圍五座島閉合環狀吊橋（釣魚島與叢林競技島為獨立海灣秘境）
       const ringIslands = ISLAND_CONFIGS.filter(c => !c.directUrl);
       for (let i = 0; i < ringIslands.length; i++) {
         const nextIdx = (i + 1) % ringIslands.length;
@@ -1470,6 +1524,7 @@
         bridges.push({ from: fromIdx, to: toIdx, planks, ropeL, ropeR });
       }
 
+      // 雨滴系統
       const rainCount = 450;
       const rainPos = new Float32Array(rainCount * 3);
       for (let i = 0; i < rainCount; i++) {
@@ -1487,6 +1542,7 @@
       visitorBoat.visible = false;
       scene.add(visitorBoat);
 
+      // 點擊射線偵測
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
       let downX = 0, downY = 0;
@@ -1691,6 +1747,7 @@
 
       if (boatVoyage.active && visitorBoat && camera) {
         boatVoyage.progress = Math.min(1, boatVoyage.progress + dt / boatVoyage.duration);
+        // 前段平穩啟航、後段緩緩減速靠岸
         const p = boatVoyage.progress;
         const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
         const curPos = new THREE.Vector3().lerpVectors(boatVoyage.startPos, boatVoyage.endPos, ease);
@@ -1704,6 +1761,7 @@
         visitorBoat.rotation.y = Math.atan2(nextPos.x - curPos.x, nextPos.z - curPos.z);
         visitorBoat.rotation.z = Math.sin(t * 3.5) * 0.045;
 
+        // 自動偵測手機直式 / 電腦橫式比例：前段廣角框住完整龜山島與小船，後段平滑跟隨至新手村碼頭
         const isPortrait = window.innerHeight > window.innerWidth;
         const viewShift = Math.min(1, Math.max(0, (p - 0.30) / 0.55));
         const smoothShift = viewShift * viewShift * (3 - 2 * viewShift);
@@ -1805,11 +1863,7 @@
       const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
       if (!cfg) return;
       if (cfg.directUrl) {
-        if (cfg.id === 'fishing') {
-          window.location.href = buildFishingUrl();
-        } else {
-          window.location.href = cfg.directUrl;
-        }
+        window.location.href = cfg.directUrl;
         return;
       }
       state.selectedIslandId = islandId;
@@ -1818,6 +1872,9 @@
       cameraAnim.active = true;
       renderLabelsAndNav();
       openIslandDrawer(islandId);
+      if (islandId === 'camp') {
+        fetchLiveCampData(true);
+      }
     }
 
     function closeIslandDrawer() {
@@ -1959,19 +2016,26 @@
                     class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#e3c3a8] text-[#9e4f27] font-black text-[11px] hover:bg-amber-50 transition">
                     📊 開啟試算表 ↗
                   </a>
-                  <span class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px]">
-                    🟢 已自動連線試算表
-                  </span>
+                  <button type="button" onclick="fetchLiveCampData(false)"
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-[11px] transition">
+                    ${state.campLoading ? '⏳ 同步中...' : '🔄 立即同步最新名單'}
+                  </button>
                 </div>
                 ${state.lastSyncMessage ? `
                   <div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
                     ${escapeHtml(state.lastSyncMessage)}
                   </div>
                 ` : ''}`
-              : `<button type="button" onclick="openRoleModal('student')"
-                  class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/80 text-slate-600 font-bold text-[11px]">
-                  🔒 經濟系證照考取試算表（僅限在校生點按開啟）
-                </button>`
+              : `<div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="openRoleModal('student')"
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/80 text-slate-600 font-bold text-[11px]">
+                    🔒 經濟系證照考取試算表（僅限在校生點按開啟）
+                  </button>
+                  <button type="button" onclick="fetchLiveCampData(false)"
+                    class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-[11px]">
+                    ${state.campLoading ? '⏳ 同步中' : '🔄 刷新'}
+                  </button>
+                </div>`
             }
           </div>
 
@@ -2295,9 +2359,8 @@
       } else if (islandId === 'fishing') {
         const uniqueCount = new Set(state.catchHistory.map(c => c.id)).size;
         const isStudent = state.role === 'student';
-        const fishingUrl = buildFishingUrl();
         body.innerHTML = `
-          <a href="${fishingUrl}"
+          <a href="fishing.html"
             class="block p-4 rounded-2xl bg-gradient-to-r from-[#0284c7] to-[#10b981] text-white shadow-md hover:opacity-95 transition">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -2350,7 +2413,7 @@
               <div class="text-xs text-slate-400 text-center py-3">水桶還是空的，快拋出第一竿吧！</div>
             ` : `
               <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                ${state.catchHistory.map((item) => `
+                ${state.catchHistory.map((item, idx) => `
                   <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
                     <div class="flex items-center gap-2">
                       <span class="text-base">${item.icon}</span>
@@ -2607,7 +2670,7 @@
     };
 
     /* =========================================================================
-       7. 身分切換彈窗與啟動流程（支援與釣魚島雙向同步學號）
+       7. 身分切換彈窗與啟動流程
        ========================================================================= */
     let modalRoleChoice = 'visitor';
 
@@ -2650,29 +2713,6 @@
     }
 
     function syncSessionFromStorage() {
-      // 1. 優先檢查網址參數 ?id=（例如從釣魚島返回主島時帶回學號）
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const urlId = (params.get('id') || params.get('studentId') || '').trim().toUpperCase();
-        if (/^[A-Za-z0-9]{7,10}$/.test(urlId)) {
-          state.role = 'student';
-          state.studentFullId = urlId;
-          state.studentLast3 = urlId.slice(-3);
-          state.studentProfile = findStudentById(urlId);
-          persistStudentIdForSubIslands(urlId);
-          sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-            role: 'student',
-            last3: state.studentLast3,
-            grade: state.studentProfile ? state.studentProfile.grade : '在校生',
-            displayName: state.studentProfile ? state.studentProfile.name : '',
-            fullId: state.studentFullId
-          }));
-          document.getElementById('role-modal')?.classList.add('hidden');
-          return;
-        }
-      } catch (e) {}
-
-      // 2. 檢查 sessionStorage 登入狀態
       try {
         const raw = sessionStorage.getItem(SESSION_KEY);
         if (raw) {
@@ -2684,28 +2724,8 @@
             if (parsed.displayName) {
               state.studentProfile = { grade: parsed.grade || '在校生', name: parsed.displayName };
             }
-            if (state.studentFullId) persistStudentIdForSubIslands(state.studentFullId);
             document.getElementById('role-modal')?.classList.add('hidden');
-            return;
           }
-        }
-      } catch (e) {}
-
-      // 3. 檢查 localStorage 是否已在釣魚島或其他分頁綁定過學號
-      try {
-        const savedId = (
-          localStorage.getItem('fgudae_current_student_id') ||
-          localStorage.getItem('fgu_fishing_id') ||
-          localStorage.getItem('studentId') ||
-          ''
-        ).trim().toUpperCase();
-        if (/^[A-Za-z0-9]{7,10}$/.test(savedId)) {
-          state.role = 'student';
-          state.studentFullId = savedId;
-          state.studentLast3 = savedId.slice(-3);
-          state.studentProfile = findStudentById(savedId);
-          persistStudentIdForSubIslands(savedId);
-          document.getElementById('role-modal')?.classList.add('hidden');
         }
       } catch (e) {}
     }
@@ -2735,7 +2755,6 @@
             state.studentFullId = raw.toUpperCase();
             state.studentLast3 = state.studentFullId.slice(-3);
             state.studentProfile = findStudentById(state.studentFullId);
-            persistStudentIdForSubIslands(state.studentFullId);
             try {
               sessionStorage.setItem(SESSION_KEY, JSON.stringify({
                 role: 'student',
@@ -2750,7 +2769,6 @@
             state.studentFullId = '';
             state.studentLast3 = '';
             state.studentProfile = null;
-            persistStudentIdForSubIslands('');
             try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
           }
           try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
@@ -2781,6 +2799,7 @@
       updateHudRoleBadge();
       initOnlineCounter();
       fetchLiveSheetMentors();
+      fetchLiveCampData(true);
 
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape' && state.selectedIslandId) closeIslandDrawer();
