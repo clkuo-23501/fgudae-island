@@ -144,11 +144,16 @@
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3d7a47] to-[#2b7a9b] flex items-center justify-center text-2xl shadow-sm">⛵</div>
           <div>
-            <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">訪客啟航抵達</span>
+            <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">啟航抵達</span>
             <h2 class="text-xl font-black text-slate-800 mt-0.5">歡迎來到【新手村】！</h2>
           </div>
         </div>
         <button type="button" onclick="closeVillageWelcomeModal(false)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
+      </div>
+
+      <div id="hs-gift-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-xs text-amber-950 space-y-1">
+        <div class="font-black text-sm text-amber-800">🎁 已為您登記【價值 6,000 元線上輔導大禮包】！</div>
+        <p class="leading-relaxed">包含<strong>「備審資料一對一輔導」</strong>及<strong>「模擬面試輔導」</strong>，系辦老師將透過您留下的電話或 LINE 主動與您聯繫！</p>
       </div>
 
       <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2.5">
@@ -183,10 +188,10 @@
     </div>
   </div>
 
-  <!-- 身分選擇與學號驗證彈窗 -->
-  <div id="role-modal" class="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
-    <div class="bg-[#fcfaf5] rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
-      <div class="flex items-center gap-3 mb-4">
+  <!-- 身分選擇與驗證彈窗 -->
+  <div id="role-modal" class="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto transition-opacity duration-300">
+    <div class="bg-[#fcfaf5] rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-auto">
+      <div class="flex items-center gap-3 mb-3">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2b7a9b] to-[#3d7a47] flex items-center justify-center text-2xl shadow-sm">🧭</div>
         <div>
           <span class="text-xs font-bold text-[#2b7a9b]">佛光大學應用經濟學系</span>
@@ -194,32 +199,91 @@
         </div>
       </div>
 
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-        學號僅於瀏覽器記憶體中檢核格式與比對名冊，不會儲存或傳送。
+      <p class="text-xs text-slate-600 leading-relaxed mb-3.5">
+        訪客與高中考生享有相同島嶼瀏覽權限；高中考生填寫資料即可領取免費升學輔導大禮包！
       </p>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
         <button type="button" id="choice-visitor"
-          class="text-left p-4 rounded-2xl border-2 border-[#3d7a47] bg-[#eff7f1] transition focus:outline-none">
+          class="text-left p-3.5 rounded-2xl border-2 border-[#3d7a47] bg-[#eff7f1] transition focus:outline-none">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-2xl">🎒</span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">免輸入</span>
+            <span class="text-xl">🎒</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">免輸入</span>
           </div>
-          <div class="font-black text-slate-800 text-base">訪客 / 高中考生</div>
-          <p class="text-xs text-slate-600 mt-1">可瀏覽傳送門、新手村、揪團練功（唯讀）與百岳最新名單。</p>
+          <div class="font-black text-slate-800 text-sm">訪客</div>
+          <p class="text-[11px] text-slate-600 mt-1 leading-snug">免填資料，直接瀏覽傳送門、新手村、揪團（唯讀）與百岳名單。</p>
+        </button>
+
+        <button type="button" id="choice-highschool"
+          class="text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-500 transition focus:outline-none">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xl">✏️</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">送6000禮包</span>
+          </div>
+          <div class="font-black text-slate-800 text-sm">高中考生</div>
+          <p class="text-[11px] text-slate-600 mt-1 leading-snug">登記即享價值 6,000 元線上備審與面試輔導大禮包。</p>
         </button>
 
         <button type="button" id="choice-student"
-          class="text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-[#2b7a9b] transition focus:outline-none">
+          class="text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-[#2b7a9b] transition focus:outline-none">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-2xl">🎓</span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e4f0f7] text-[#2b5b78]">全島解鎖</span>
+            <span class="text-xl">🎓</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e4f0f7] text-[#2b5b78]">全島解鎖</span>
           </div>
-          <div class="font-black text-slate-800 text-base">在校生</div>
-          <p class="text-xs text-slate-600 mt-1">輸入學號解鎖揪團填寫、百岳獨立網站與職場副本島。</p>
+          <div class="font-black text-slate-800 text-sm">在校生</div>
+          <p class="text-[11px] text-slate-600 mt-1 leading-snug">輸入學號解鎖揪團填寫、百岳獨立網站與職場副本島。</p>
         </button>
       </div>
 
+      <!-- 高中考生專屬登記表單（回訪同學只需輸入高中和姓名即自動帶出其餘資料） -->
+      <div id="highschool-section" class="hidden mb-4 bg-amber-50/80 p-4 rounded-2xl border border-amber-200 space-y-2.5">
+        <div class="bg-white/90 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-950 leading-relaxed">
+          🎁 <strong>高中考生專屬福利：</strong>填寫資料將獲得<strong>價值 6,000 元線上輔導大禮包（備審資料輔導及面試輔導）</strong>，我們將透過電話或 LINE 與您聯繫！（下次再訪只需輸入<strong>就讀高中</strong>與<strong>姓名</strong>即可自動帶入資料）
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="hs-school-input" class="block text-[11px] font-bold text-slate-700 mb-1">就讀高中 *</label>
+            <input id="hs-school-input" type="text" placeholder="例如：宜蘭高中 / 蘭陽女中"
+              oninput="handleHighSchoolReturningLookup()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label for="hs-name-input" class="block text-[11px] font-bold text-slate-700 mb-1">姓名 *</label>
+            <input id="hs-name-input" type="text" placeholder="請輸入真實姓名"
+              oninput="handleHighSchoolReturningLookup()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div id="hs-returning-badge" class="hidden text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+          🎉 歡迎回來！已自動帶入您上次登記的年級與聯絡方式，可直接按下方按鈕登島！
+        </div>
+
+        <div id="hs-extra-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="hs-grade-input" class="block text-[11px] font-bold text-slate-700 mb-1">年級 *</label>
+            <select id="hs-grade-input"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="高三">高三（應屆考生）</option>
+              <option value="高二">高二</option>
+              <option value="高一">高一</option>
+              <option value="重考 / 已畢業">重考 / 已畢業</option>
+            </select>
+          </div>
+          <div>
+            <label for="hs-contact-input" class="block text-[11px] font-bold text-slate-700 mb-1">聯絡電話或 LINE ID *</label>
+            <input id="hs-contact-input" type="text" placeholder="手機號碼 或 LINE ID"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <p id="hs-form-error" class="hidden text-xs font-bold text-rose-600">
+          ⚠️ 請完整填寫「就讀高中、姓名、年級、聯絡電話或 LINE ID」（若曾登記過，輸入就讀高中與姓名即會自動帶出）。
+        </p>
+      </div>
+
+      <!-- 在校生學號輸入區 -->
       <div id="student-id-section" class="hidden mb-4 bg-[#f2f6f9] p-4 rounded-2xl border border-[#d6e4ed]">
         <label for="student-id-input" class="block text-xs font-bold text-slate-700 mb-1.5">
           請輸入學號（如 112175101，或 7～10 碼英數字）
@@ -251,9 +315,123 @@
     const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_fpRDsoZsrCRSIo-Vou9EzJF6Kn9SlmmpfPoXK1vNkI/edit?gid=1096108733#gid=1096108733';
     const PEAKS_STANDALONE_URL = 'https://clkuo-23501.github.io/economics-cert/';
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyUJjAYpBxqx7CJHAEil7-BJtnU_4D9R0MS0Cli6SeNDxLeBp60PZ-L_nCii1breC22bQ/exec';
+
+    // 高中考生大禮包專用試算表與 Apps Script 設定
+    const HS_SHEET_ID = '1K5xNLP2Zgq3ELh6xw7Afq_z0AYLaUpjKxyQLgdnqZLg';
+    const HS_APPS_SCRIPT_URL = ''; // 若已在該試算表部署網頁應用程式，可貼入 /exec 網址
+    const HS_LOCAL_LEADS_KEY = 'fgu_econ_hs_leads_cache_v1';
+
     const SESSION_KEY = 'fgu_econ_island_session_v1';
     const ROLE_STORAGE_KEY = 'yilan_island_hub_role_b';
     const APPS_SCRIPT_URL_KEY = 'fgu_econ_apps_script_url_v1';
+
+    let knownHighSchoolLeads = [];
+
+    function loadCachedHighSchoolLeads() {
+      try {
+        const raw = localStorage.getItem(HS_LOCAL_LEADS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) knownHighSchoolLeads = parsed;
+      } catch (e) {}
+    }
+
+    function saveCachedHighSchoolLead(entry) {
+      if (!entry || !entry.school || !entry.name) return;
+      const idx = knownHighSchoolLeads.findIndex(
+        x => x.school.trim() === entry.school.trim() && x.name.trim() === entry.name.trim()
+      );
+      if (idx >= 0) knownHighSchoolLeads[idx] = entry;
+      else knownHighSchoolLeads.push(entry);
+      try {
+        localStorage.setItem(HS_LOCAL_LEADS_KEY, JSON.stringify(knownHighSchoolLeads));
+      } catch (e) {}
+    }
+
+    function fetchHighSchoolLeadsFromSheet() {
+      loadCachedHighSchoolLeads();
+      // 1. 透過 Google 試算表直讀通道讀取「高中考生大禮包名單」分頁
+      const cbName = '__hsLeadsGviz_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); }, 6000);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cbName] = function (resp) {
+        cleanup();
+        const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+        rows.forEach(r => {
+          const c = r.c || [];
+          const school = String((c[1] && (c[1].f || c[1].v)) || '').trim();
+          const name = String((c[2] && (c[2].f || c[2].v)) || '').trim();
+          const grade = String((c[3] && (c[3].f || c[3].v)) || '').trim();
+          const contact = String((c[4] && (c[4].f || c[4].v)) || '').trim();
+          if (school && name && school !== '就讀高中') {
+            saveCachedHighSchoolLead({ school, name, grade, contact });
+          }
+        });
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${HS_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent('高中考生大禮包名單')}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+      script.onerror = cleanup;
+      document.head.appendChild(script);
+
+      // 2. 若有設定專用 Apps Script 網址也同步拉取
+      if (HS_APPS_SCRIPT_URL) {
+        fetch(`${HS_APPS_SCRIPT_URL}?action=getHighSchoolLeads&t=${Date.now()}`, { cache: 'no-store' })
+          .then(r => r.json())
+          .then(d => {
+            if (d && d.status === 'ok' && Array.isArray(d.leads)) {
+              d.leads.forEach(item => saveCachedHighSchoolLead(item));
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    function findReturningHighSchoolLead(school, name) {
+      const s = String(school || '').trim();
+      const n = String(name || '').trim();
+      if (!s || !n) return null;
+      return knownHighSchoolLeads.find(x => x.school.trim() === s && x.name.trim() === n) || null;
+    }
+
+    window.handleHighSchoolReturningLookup = () => {
+      const school = (document.getElementById('hs-school-input')?.value || '').trim();
+      const name = (document.getElementById('hs-name-input')?.value || '').trim();
+      const badge = document.getElementById('hs-returning-badge');
+      const gradeEl = document.getElementById('hs-grade-input');
+      const contactEl = document.getElementById('hs-contact-input');
+      const matched = findReturningHighSchoolLead(school, name);
+      if (matched) {
+        if (gradeEl && matched.grade) gradeEl.value = matched.grade;
+        if (contactEl && matched.contact) contactEl.value = matched.contact;
+        badge?.classList.remove('hidden');
+      } else {
+        badge?.classList.add('hidden');
+      }
+    };
+
+    async function syncHighSchoolLeadToSheet(payload) {
+      saveCachedHighSchoolLead(payload);
+      const targets = [];
+      if (HS_APPS_SCRIPT_URL && HS_APPS_SCRIPT_URL.trim()) targets.push(HS_APPS_SCRIPT_URL.trim());
+      targets.push(getAppsScriptUrl());
+
+      for (const url of targets) {
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({
+              source: 'fgu_island_highschool',
+              targetSheetId: HS_SHEET_ID
+            }, payload))
+          });
+        } catch (e) {}
+      }
+    }
 
     function getAppsScriptUrl() {
       try {
@@ -320,11 +498,8 @@
 
     function applyFetchedCampPayload(rawTeams, rawNotes) {
       if (Array.isArray(rawTeams)) {
-        const seenKeys = new Set();
         const mergedTeams = [];
         rawTeams.forEach(t => {
-          const k = `${t.cert}||${t.examDate}||${t.location}`;
-          seenKeys.add(k);
           const resolvedLeaderId = String(t.leaderId || '').trim().toUpperCase();
           const matchedLeader = resolvedLeaderId ? findStudentById(resolvedLeaderId) : null;
           const resolvedLeaderName = (matchedLeader && matchedLeader.name) || t.leader || '同學';
@@ -347,25 +522,10 @@
             joined: joinedByMe
           }));
         });
-        DEFAULT_PRACTICE_TEAMS.forEach(dt => {
-          const k = `${dt.cert}||${dt.examDate}||${dt.location}`;
-          if (!seenKeys.has(k)) mergedTeams.push(dt);
-        });
         PRACTICE_TEAMS.splice(0, PRACTICE_TEAMS.length, ...mergedTeams);
       }
       if (Array.isArray(rawNotes)) {
-        const seenNoteKeys = new Set();
-        const mergedNotes = [];
-        rawNotes.forEach(n => {
-          const k = `${String(n.studentId || '').toUpperCase()}||${n.cert}||${n.summary}`;
-          seenNoteKeys.add(k);
-          mergedNotes.push(n);
-        });
-        DEFAULT_STUDY_NOTES.forEach(dn => {
-          const k = `${String(dn.studentId || '').toUpperCase()}||${dn.cert}||${dn.summary}`;
-          if (!seenNoteKeys.has(k)) mergedNotes.push(dn);
-        });
-        STUDY_NOTES_LIBRARY.splice(0, STUDY_NOTES_LIBRARY.length, ...mergedNotes);
+        STUDY_NOTES_LIBRARY.splice(0, STUDY_NOTES_LIBRARY.length, ...rawNotes);
       }
     }
 
@@ -437,50 +597,45 @@
     }
 
     function parseNoteRowsClientSide(rows) {
-  const notesList = [];
-  (rows || []).forEach((r, idx) => {
-    const col0 = String(r[0] || '').trim();
-    const actionLabel = String(r[1] || '').trim();
-    if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
-    const studentId = String(r[3] || '').trim().toUpperCase();
-    const matched = studentId ? findStudentById(studentId) : null;
-    const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
-    const author = (matched && matched.name) || String(r[4] || '').trim() || '同學';
-    const cert = String(r[5] || '').trim();
-    const summary = String(r[6] || '').trim();
-    const appOrSite = String(r[7] || '').trim() || '系上共學講義';
-    if (!cert || !summary) return;
-
-    if (actionLabel.includes('刪除')) {
-      for (let i = notesList.length - 1; i >= 0; i--) {
-        if (
-          notesList[i].studentId === studentId &&
-          notesList[i].cert === cert &&
-          notesList[i].summary === summary
-        ) {
-          notesList.splice(i, 1);
-          break;
+      const notesList = [];
+      (rows || []).forEach((r, idx) => {
+        const col0 = String(r[0] || '').trim();
+        const actionLabel = String(r[1] || '').trim();
+        if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
+        const studentId = String(r[3] || '').trim().toUpperCase();
+        const matched = studentId ? findStudentById(studentId) : null;
+        const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
+        const author = (matched && matched.name) || String(r[4] || '').trim() || '同學';
+        const cert = String(r[5] || '').trim();
+        const summary = String(r[6] || '').trim();
+        const appOrSite = String(r[7] || '').trim() || '系上共學講義';
+        if (!cert || !summary) return;
+        if (actionLabel.includes('刪除')) {
+          for (let i = notesList.length - 1; i >= 0; i--) {
+            if (notesList[i].studentId === studentId && notesList[i].cert === cert && notesList[i].summary === summary) {
+              notesList.splice(i, 1);
+              break;
+            }
+          }
+        } else {
+          notesList.push({
+            id: `gviz_nt_${idx}_${studentId}`,
+            cert,
+            author,
+            studentId,
+            cohort: grade,
+            appOrSite,
+            summary
+          });
         }
-      }
-    } else {
-      notesList.push({
-        id: `gviz_nt_${idx}_${studentId}_${cert.slice(0, 6)}`,
-        cert,
-        author,
-        studentId,
-        cohort: grade,
-        appOrSite,
-        summary
       });
+      return notesList.reverse();
     }
-  });
-  return notesList.reverse();
-}
 
     const SHEET_STUDENTS = [];
     let liveSheetStudents = null;
     let liveCertHeaders = [];
-    let mentorLoadStatus = 'loading'; // 'loading' | 'loaded' | 'error'
+    let mentorLoadStatus = 'loading';
 
     function normalizeCertTitle(t) {
       let s = String(t || '').replace(/[\s\(\)（）・\-_]/g, '').toLowerCase();
@@ -603,14 +758,8 @@
       { tag: '前哨戰紀錄', cohort: '111級', author: '王學長', title: '大三暑期金控分行實習開箱：課本上的貨幣銀行學全派上用場', highlight: '提前體驗理財顧問與數位金融作業流程。', equip: '職場即戰力' }
     ];
 
-    const DEFAULT_STUDY_NOTES = [
-      ];
-    const STUDY_NOTES_LIBRARY = DEFAULT_STUDY_NOTES.map(item => Object.assign({}, item));
-
-    const DEFAULT_PRACTICE_TEAMS = [
-    
-    ];
-    const PRACTICE_TEAMS = DEFAULT_PRACTICE_TEAMS.map(item => Object.assign({}, item, { members: item.members.map(m => Object.assign({}, m)) }));
+    const STUDY_NOTES_LIBRARY = [];
+    const PRACTICE_TEAMS = [];
 
     const INTERNSHIP_OFFERS = [
       { name: '林宥廷', studentId: '111175108', cohort: '111級', field: '金融銀行', company: '國泰世華商業銀行', role: '個人金融實習生', period: '暑期實習' },
@@ -623,7 +772,8 @@
        2. 應用程式狀態與工具函式
        ========================================================================= */
     const state = {
-      role: 'visitor',
+      role: 'visitor', // 'visitor' | 'highschool' | 'student'
+      hsProfile: null, // { school, name, grade, contact }
       studentLast3: '',
       studentFullId: '',
       studentCustomName: '',
@@ -648,9 +798,7 @@
       peaksCohort: '全部',
       offerFilter: '全部',
       onlineBase: 11,
-      onlineActiveOffset: 1,
-      syncNotice: '',
-      gasConfigOpen: false
+      onlineActiveOffset: 1
     };
 
     function escapeHtml(str) {
@@ -1120,11 +1268,19 @@
       return swanGroup;
     }
 
+    function showVillageWelcomeWithGiftCheck() {
+      const giftBanner = document.getElementById('hs-gift-banner');
+      if (giftBanner) {
+        giftBanner.classList.toggle('hidden', state.role !== 'highschool');
+      }
+      document.getElementById('village-welcome-modal')?.classList.remove('hidden');
+    }
+
     function startVisitorBoatVoyage() {
       if (state.reduceMotion || !visitorBoat || !camera) {
         state.villageFilter = '全部';
         focusOnIsland('village');
-        document.getElementById('village-welcome-modal')?.classList.remove('hidden');
+        showVillageWelcomeWithGiftCheck();
         return;
       }
       visitorBoat.visible = true;
@@ -1898,7 +2054,7 @@
           boatVoyage.active = false;
           state.villageFilter = '全部';
           focusOnIsland('village');
-          document.getElementById('village-welcome-modal')?.classList.remove('hidden');
+          showVillageWelcomeWithGiftCheck();
         }
       } else if (cameraAnim.active) {
         camera.position.lerp(cameraAnim.targetPos, 0.08);
@@ -1921,6 +2077,7 @@
       nav.innerHTML = '';
 
       ISLAND_CONFIGS.forEach((cfg) => {
+        // 訪客與高中考生權限完全一致，僅在校生可開啟 restricted 島嶼
         const isLocked = cfg.restricted && state.role !== 'student';
 
         const label = document.createElement('div');
@@ -2026,6 +2183,13 @@
         `;
       } else if (islandId === 'portal') {
         body.innerHTML = `
+          ${state.role === 'highschool' ? `
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-xs text-amber-950 space-y-1">
+              <div class="font-black text-sm text-amber-800">🎁 ${escapeHtml(state.hsProfile ? `${state.hsProfile.school} ${state.hsProfile.name}` : '高中考生')} 專屬福利已啟動！</div>
+              <p class="leading-relaxed">您已獲得<strong>價值 6,000 元線上輔導大禮包（備審資料輔導及面試輔導）</strong>，我們將透過電話或 LINE 主動與您聯繫！</p>
+            </div>
+          ` : ''}
+
           <div class="bg-gradient-to-br from-[#e4f0f7] to-[#eff7f1] border border-[#c8dce8] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed space-y-1.5">
             <div class="font-black text-sm text-[#20465c]">🌀 歡迎加入【佛光經濟學習島嶼】成為新島員！</div>
             <p>佛光大學應用經濟學系結合<strong>金融科技、產業經濟與永續發展</strong>，陪伴每位同學從大一探索到考取專業證照、進軍職場。點擊下方官方招生網頁了解最新報名資訊！</p>
@@ -2151,8 +2315,8 @@
 
           ${!isStudent ? `
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-[11px] text-amber-900">
-              <span>👀 目前為訪客唯讀瀏覽模式（無填寫與報名權限）</span>
-              <button type="button" onclick="openRoleModal('student')" class="font-black underline flex-shrink-0">驗證學號</button>
+              <span>👀 目前為${state.role === 'highschool' ? '高中考生' : '訪客'}唯讀瀏覽模式（無填寫與報名權限）</span>
+              <button type="button" onclick="openRoleModal('student')" class="font-black underline flex-shrink-0">在校生驗證</button>
             </div>
           ` : ''}
 
@@ -2209,7 +2373,11 @@
 
             <div class="space-y-2.5">
               <div class="text-xs font-black text-slate-700">🔥 開放招募中的證照讀書會（點擊卡片展開參與成員）</div>
-              ${PRACTICE_TEAMS.map(tm => {
+              ${PRACTICE_TEAMS.length === 0 ? `
+                <div class="text-xs text-slate-400 text-center py-6 bg-white rounded-2xl border border-slate-200">
+                  目前尚無招募中的讀書會，歡迎在校生搶先發起！
+                </div>
+              ` : PRACTICE_TEAMS.map(tm => {
                 const expanded = !!state.expandedTeamIds[tm.id];
                 const isOwner = isStudent && tm.leaderId && tm.leaderId.toUpperCase() === state.studentFullId.toUpperCase();
                 const isEditing = isOwner && state.editingTeamId === tm.id;
@@ -2291,7 +2459,7 @@
                         : tm.joined ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'
                       }">
-                      ${!isStudent ? '🔒 驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : '+1 加入共學練功'}
+                      ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : '+1 加入共學練功'}
                     </button>
                   </div>
                 `;
@@ -2322,7 +2490,11 @@
             ` : ''}
 
             <div class="space-y-2.5">
-              ${STUDY_NOTES_LIBRARY.map(nt => {
+              ${STUDY_NOTES_LIBRARY.length === 0 ? `
+                <div class="text-xs text-slate-400 text-center py-6 bg-white rounded-2xl border border-slate-200">
+                  目前尚無歷屆筆記投稿，歡迎在校生分享備考攻略！
+                </div>
+              ` : STUDY_NOTES_LIBRARY.map(nt => {
                 const isNoteOwner = isStudent && nt.studentId && nt.studentId.toUpperCase() === state.studentFullId.toUpperCase();
                 const isEditingNote = isNoteOwner && state.editingNoteId === nt.id;
                 const isConfirmDelNote = isNoteOwner && state.confirmDeleteNoteId === nt.id;
@@ -2370,7 +2542,7 @@
                         </div>
                       </div>
                     ` : `
-                      <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(nt.summary)}</p>
+                      <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(nt.summary)}</p>
                       <div class="text-[11px] font-bold text-[#2b7a9b] bg-[#f2f6f9] px-2.5 py-1 rounded-lg">
                         📱 推薦工具：${escapeHtml(nt.appOrSite)}
                       </div>
@@ -2410,10 +2582,10 @@
               <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-amber-300">🔒 完整版【百岳修煉島】網站僅限在校生開啟</span>
               </div>
-              <p class="text-[11px] text-slate-300">訪客可先於下方瀏覽去識別化的最新登記通過名單；驗證學號後即可開啟獨立專頁連結。</p>
+              <p class="text-[11px] text-slate-300">${state.role === 'highschool' ? '高中考生' : '訪客'}可先於下方瀏覽去識別化的最新登記通過名單；在校生驗證學號後即可開啟獨立專頁連結。</p>
               <button type="button" onclick="openRoleModal('student')"
                 class="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black transition">
-                輸入學號解鎖前往 ➔
+                在校生驗證學號前往 ➔
               </button>
             </div>
           `}
@@ -2572,17 +2744,6 @@
     };
     window.setPeaksCohort = (g) => { state.peaksCohort = g; openIslandDrawer('peaks'); };
     window.setOfferFilter = (f) => { state.offerFilter = f; openIslandDrawer('workplace'); };
-    window.toggleScriptConfig = () => { state.scriptConfigOpen = !state.scriptConfigOpen; openIslandDrawer('camp'); };
-    window.saveAppsScriptUrl = () => {
-      const val = (document.getElementById('apps-script-url-input')?.value || '').trim();
-      try {
-        if (val) localStorage.setItem(APPS_SCRIPT_URL_KEY, val);
-        else localStorage.removeItem(APPS_SCRIPT_URL_KEY);
-      } catch (e) {}
-      state.scriptConfigOpen = false;
-      state.lastSyncMessage = val ? '✅ 已儲存 Apps Script 寫入網址！' : 'ℹ️ 已清除寫入網址';
-      openIslandDrawer('camp');
-    };
 
     window.createNewPracticeTeam = () => {
       if (state.role !== 'student') return;
@@ -2727,6 +2888,16 @@
 
     function openRoleModal(preselect) {
       modalRoleChoice = preselect || state.role || 'visitor';
+      if (state.hsProfile) {
+        const sIn = document.getElementById('hs-school-input');
+        const nIn = document.getElementById('hs-name-input');
+        const gIn = document.getElementById('hs-grade-input');
+        const cIn = document.getElementById('hs-contact-input');
+        if (sIn) sIn.value = state.hsProfile.school || '';
+        if (nIn) nIn.value = state.hsProfile.name || '';
+        if (gIn && state.hsProfile.grade) gIn.value = state.hsProfile.grade;
+        if (cIn) cIn.value = state.hsProfile.contact || '';
+      }
       updateRoleModalUI();
       const modal = document.getElementById('role-modal');
       if (modal) modal.classList.remove('hidden');
@@ -2734,18 +2905,27 @@
 
     function updateRoleModalUI() {
       const vBtn = document.getElementById('choice-visitor');
+      const hBtn = document.getElementById('choice-highschool');
       const sBtn = document.getElementById('choice-student');
+      const hsSec = document.getElementById('highschool-section');
       const idSec = document.getElementById('student-id-section');
-      if (!vBtn || !sBtn || !idSec) return;
-      if (modalRoleChoice === 'student') {
-        sBtn.className = 'text-left p-4 rounded-2xl border-2 border-[#2b7a9b] bg-[#e4f0f7] transition focus:outline-none';
-        vBtn.className = 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-[#3d7a47] transition focus:outline-none';
-        idSec.classList.remove('hidden');
-      } else {
-        vBtn.className = 'text-left p-4 rounded-2xl border-2 border-[#3d7a47] bg-[#eff7f1] transition focus:outline-none';
-        sBtn.className = 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-[#2b7a9b] transition focus:outline-none';
-        idSec.classList.add('hidden');
-      }
+      if (!vBtn || !hBtn || !sBtn) return;
+
+      const baseUnselected = 'text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white transition focus:outline-none';
+      vBtn.className = modalRoleChoice === 'visitor'
+        ? 'text-left p-3.5 rounded-2xl border-2 border-[#3d7a47] bg-[#eff7f1] transition focus:outline-none'
+        : baseUnselected + ' hover:border-[#3d7a47]';
+      hBtn.className = modalRoleChoice === 'highschool'
+        ? 'text-left p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-50 transition focus:outline-none'
+        : baseUnselected + ' hover:border-amber-500';
+      sBtn.className = modalRoleChoice === 'student'
+        ? 'text-left p-3.5 rounded-2xl border-2 border-[#2b7a9b] bg-[#e4f0f7] transition focus:outline-none'
+        : baseUnselected + ' hover:border-[#2b7a9b]';
+
+      hsSec?.classList.toggle('hidden', modalRoleChoice !== 'highschool');
+      idSec?.classList.toggle('hidden', modalRoleChoice !== 'student');
+      document.getElementById('hs-form-error')?.classList.add('hidden');
+      document.getElementById('student-id-error')?.classList.add('hidden');
     }
 
     function updateHudRoleBadge() {
@@ -2756,6 +2936,11 @@
         dot.className = 'w-2.5 h-2.5 rounded-full bg-[#2b7a9b]';
         const actor = getCurrentStudentIdentity();
         txt.textContent = `${actor.grade} ${actor.name} (${state.studentLast3})`;
+      } else if (state.role === 'highschool') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+        txt.textContent = state.hsProfile
+          ? `高中考生・${state.hsProfile.school} ${state.hsProfile.name}`
+          : '高中考生模式';
       } else {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-[#3d7a47]';
         txt.textContent = '訪客模式';
@@ -2779,6 +2964,10 @@
               state.studentProfile = { grade: inferGradeFromId(state.studentFullId, parsed.grade), name: parsed.displayName };
             }
             document.getElementById('role-modal')?.classList.add('hidden');
+          } else if (parsed && parsed.role === 'highschool' && parsed.hsProfile) {
+            state.role = 'highschool';
+            state.hsProfile = parsed.hsProfile;
+            document.getElementById('role-modal')?.classList.add('hidden');
           }
         }
       } catch (e) {}
@@ -2786,12 +2975,14 @@
 
     function bindRoleModalEvents() {
       const vBtn = document.getElementById('choice-visitor');
+      const hBtn = document.getElementById('choice-highschool');
       const sBtn = document.getElementById('choice-student');
       const switchBtn = document.getElementById('btn-switch-role');
       const closeDrawerBtn = document.getElementById('btn-close-drawer');
       const confirmBtn = document.getElementById('btn-confirm-role');
 
       if (vBtn) vBtn.onclick = () => { modalRoleChoice = 'visitor'; updateRoleModalUI(); };
+      if (hBtn) hBtn.onclick = () => { modalRoleChoice = 'highschool'; updateRoleModalUI(); };
       if (sBtn) sBtn.onclick = () => { modalRoleChoice = 'student'; updateRoleModalUI(); };
       if (switchBtn) switchBtn.onclick = () => openRoleModal(state.role);
       if (closeDrawerBtn) closeDrawerBtn.onclick = closeIslandDrawer;
@@ -2806,6 +2997,7 @@
             }
             document.getElementById('student-id-error')?.classList.add('hidden');
             state.role = 'student';
+            state.hsProfile = null;
             state.studentFullId = raw.toUpperCase();
             state.studentLast3 = state.studentFullId.slice(-3);
             const matched = findStudentById(state.studentFullId);
@@ -2822,8 +3014,33 @@
                 fullId: state.studentFullId
               }));
             } catch (e) {}
+          } else if (modalRoleChoice === 'highschool') {
+            const school = (document.getElementById('hs-school-input')?.value || '').trim();
+            const name = (document.getElementById('hs-name-input')?.value || '').trim();
+            const returning = findReturningHighSchoolLead(school, name);
+            const grade = (document.getElementById('hs-grade-input')?.value || (returning && returning.grade) || '').trim();
+            const contact = (document.getElementById('hs-contact-input')?.value || (returning && returning.contact) || '').trim();
+
+            if (!school || !name || !grade || !contact) {
+              document.getElementById('hs-form-error')?.classList.remove('hidden');
+              return;
+            }
+            document.getElementById('hs-form-error')?.classList.add('hidden');
+            state.role = 'highschool';
+            state.hsProfile = { school, name, grade, contact };
+            state.studentFullId = '';
+            state.studentLast3 = '';
+            state.studentProfile = null;
+            try {
+              sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                role: 'highschool',
+                hsProfile: state.hsProfile
+              }));
+            } catch (e) {}
+            syncHighSchoolLeadToSheet(state.hsProfile);
           } else {
             state.role = 'visitor';
+            state.hsProfile = null;
             state.studentFullId = '';
             state.studentLast3 = '';
             state.studentCustomName = '';
@@ -2834,7 +3051,7 @@
           document.getElementById('role-modal')?.classList.add('hidden');
           updateHudRoleBadge();
           renderLabelsAndNav();
-          if (state.role === 'visitor') {
+          if (state.role === 'visitor' || state.role === 'highschool') {
             startVisitorBoatVoyage();
           } else if (state.selectedIslandId) {
             openIslandDrawer(state.selectedIslandId);
@@ -2846,6 +3063,7 @@
     function bootApp() {
       bindRoleModalEvents();
       syncSessionFromStorage();
+      fetchHighSchoolLeadsFromSheet();
 
       try {
         initThreeScene();
