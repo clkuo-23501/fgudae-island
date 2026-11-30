@@ -229,11 +229,10 @@
         <div class="mt-2 flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] text-slate-500">快速體驗：</span>
           <button type="button" onclick="fillDemoStudentId('112175101')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-[#2b5b78]">112175101 (馬範懿)</button>
-          <button type="button" onclick="fillDemoStudentId('113175105')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-[#2b5b78]">113175105 (陳品睿)</button>
-          <button type="button" onclick="fillDemoStudentId('114175001')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-[#2b5b78]">114175001 (陳家佩)</button>
+         
         </div>
         <p id="student-id-error" class="hidden text-xs font-bold text-rose-600 mt-1.5">
-          ⚠️ 請輸入 7 到 10 碼英數字學號。
+          ⚠️ 請輸入學號。
         </p>
       </div>
 
@@ -609,15 +608,7 @@
     const STUDY_NOTES_LIBRARY = DEFAULT_STUDY_NOTES.map(item => Object.assign({}, item));
 
     const DEFAULT_PRACTICE_TEAMS = [
-      {
-        id: 'tm1', cert: '永續發展基礎能力測驗', examDate: '2026/12/20 應試梯次',
-        leader: '陳品睿', leaderId: '113175105', grade: '113級', location: '圖書館 3F 討論室・每週三 18:30',
-        max: 5, joined: false,
-        members: [
-          { name: '陳品睿', studentId: '113175105', grade: '113級', role: '團長', note: '已整理重點章節，歡迎一起衝刺！' },
-          { name: '邱宥睿', studentId: '113175101', grade: '113級', role: '成員', note: '想拿永續基礎證照，每週三準時到。' }
-        ]
-      },
+     
       {
         id: 'tm2', cert: '信託業務人員', examDate: '2026/12/27 應試梯次',
         leader: '馬範懿', leaderId: '112175101', grade: '112級', location: '雲起樓共學空間・每週四 19:00',
