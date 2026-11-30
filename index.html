@@ -318,7 +318,7 @@
 
     // 高中考生大禮包專用試算表與 Apps Script 設定
     const HS_SHEET_ID = '1K5xNLP2Zgq3ELh6xw7Afq_z0AYLaUpjKxyQLgdnqZLg';
-    const HS_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx6ExOg7ATiQGlKoiMidq2Ix5w4_7YwqpOz3aLDQ12MmFSBggRbOUVRu4brk6HIi_J4KQ/exec'; // 若已在該試算表部署網頁應用程式，可貼入 /exec 網址
+    const HS_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx6ExOg7ATiQGlKoiMidq2Ix5w4_7YwqpOz3aLDQ12MmFSBggRbOUVRu4brk6HIi_J4KQ/exec';
     const HS_LOCAL_LEADS_KEY = 'fgu_econ_hs_leads_cache_v1';
 
     const SESSION_KEY = 'fgu_econ_island_session_v1';
@@ -349,7 +349,6 @@
 
     function fetchHighSchoolLeadsFromSheet() {
       loadCachedHighSchoolLeads();
-      // 1. 透過 Google 試算表直讀通道讀取「高中考生大禮包名單」分頁
       const cbName = '__hsLeadsGviz_' + Math.random().toString(36).slice(2);
       const script = document.createElement('script');
       const timer = setTimeout(() => { cleanup(); }, 6000);
@@ -371,18 +370,19 @@
             saveCachedHighSchoolLead({ school, name, grade, contact });
           }
         });
+        handleHighSchoolReturningLookup();
       };
       script.src = `https://docs.google.com/spreadsheets/d/${HS_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent('高中考生大禮包名單')}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
       script.onerror = cleanup;
       document.head.appendChild(script);
 
-      // 2. 若有設定專用 Apps Script 網址也同步拉取
       if (HS_APPS_SCRIPT_URL) {
         fetch(`${HS_APPS_SCRIPT_URL}?action=getHighSchoolLeads&t=${Date.now()}`, { cache: 'no-store' })
           .then(r => r.json())
           .then(d => {
             if (d && d.status === 'ok' && Array.isArray(d.leads)) {
               d.leads.forEach(item => saveCachedHighSchoolLead(item));
+              handleHighSchoolReturningLookup();
             }
           })
           .catch(() => {});
@@ -414,23 +414,19 @@
 
     async function syncHighSchoolLeadToSheet(payload) {
       saveCachedHighSchoolLead(payload);
-      const targets = [];
-      if (HS_APPS_SCRIPT_URL && HS_APPS_SCRIPT_URL.trim()) targets.push(HS_APPS_SCRIPT_URL.trim());
-      targets.push(getAppsScriptUrl());
-
-      for (const url of targets) {
-        try {
-          await fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(Object.assign({
-              source: 'fgu_island_highschool',
-              targetSheetId: HS_SHEET_ID
-            }, payload))
-          });
-        } catch (e) {}
-      }
+      if (!HS_APPS_SCRIPT_URL || !HS_APPS_SCRIPT_URL.trim()) return;
+      try {
+        await fetch(HS_APPS_SCRIPT_URL.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({
+            source: 'fgu_island_highschool',
+            targetSheetId: HS_SHEET_ID
+          }, payload))
+        });
+      } catch (e) {}
     }
 
     function getAppsScriptUrl() {
@@ -772,8 +768,8 @@
        2. 應用程式狀態與工具函式
        ========================================================================= */
     const state = {
-      role: 'visitor', // 'visitor' | 'highschool' | 'student'
-      hsProfile: null, // { school, name, grade, contact }
+      role: 'visitor',
+      hsProfile: null,
       studentLast3: '',
       studentFullId: '',
       studentCustomName: '',
@@ -2077,7 +2073,6 @@
       nav.innerHTML = '';
 
       ISLAND_CONFIGS.forEach((cfg) => {
-        // 訪客與高中考生權限完全一致，僅在校生可開啟 restricted 島嶼
         const isLocked = cfg.restricted && state.role !== 'student';
 
         const label = document.createElement('div');
@@ -3018,10 +3013,10 @@
             const school = (document.getElementById('hs-school-input')?.value || '').trim();
             const name = (document.getElementById('hs-name-input')?.value || '').trim();
             const returning = findReturningHighSchoolLead(school, name);
-            const grade = (document.getElementById('hs-grade-input')?.value || (returning && returning.grade) || '').trim();
+            const grade = (document.getElementById('hs-grade-input')?.value || (returning && returning.grade) || '高三').trim();
             const contact = (document.getElementById('hs-contact-input')?.value || (returning && returning.contact) || '').trim();
 
-            if (!school || !name || !grade || !contact) {
+            if (!school || !name || (!returning && (!grade || !contact))) {
               document.getElementById('hs-form-error')?.classList.remove('hidden');
               return;
             }
