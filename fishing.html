@@ -141,27 +141,6 @@
             font-size: 11px;
             font-weight: 900;
         }
-        @media (max-width: 640px) {
-            #top-bar {
-                gap: 6px;
-            }
-            .loc-btn {
-                padding: 7px 10px;
-                font-size: 12px;
-            }
-            #btn-dex, #btn-student-bind, .back-home-btn {
-                padding: 7px 11px;
-                font-size: 12px;
-            }
-            #status-toast {
-                top: max(106px, calc(env(safe-area-inset-top) + 96px));
-                font-size: 12px;
-                padding: 6px 12px;
-            }
-            #fight-hud {
-                top: max(106px, calc(env(safe-area-inset-top) + 96px));
-            }
-        }
 
         /* ==================== 5. 頂部提示與搏魚狀態欄 ==================== */
         #status-toast {
@@ -186,7 +165,7 @@
         }
         #bite-banner {
             position: fixed;
-            top: 23%;
+            top: 26%;
             left: 50%;
             transform: translateX(-50%);
             z-index: 52;
@@ -245,6 +224,31 @@
             width: 100%;
             background: linear-gradient(90deg, #34d399, #10b981);
             transition: width 0.1s linear;
+        }
+
+        @media (max-width: 640px) {
+            #top-bar {
+                gap: 6px;
+            }
+            .loc-btn {
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+            #btn-dex, #btn-student-bind, .back-home-btn {
+                padding: 7px 11px;
+                font-size: 12px;
+            }
+            #status-toast {
+                top: max(112px, calc(env(safe-area-inset-top) + 102px));
+                font-size: 12px;
+                padding: 6px 12px;
+                max-width: 92vw;
+                white-space: normal;
+                text-align: center;
+            }
+            #fight-hud {
+                top: max(112px, calc(env(safe-area-inset-top) + 102px));
+            }
         }
 
         /* ==================== 6. 左下角純幾何 18 格分段張力儀表（無任何圖片） ==================== */
@@ -851,6 +855,7 @@
                 btn.classList.remove('student-pill-active');
                 label.textContent = '🎒 訪客（點此綁定學號）';
             }
+            adjustTopHudOffset();
         }
 
         function fetchDexViaSheetGviz(cleanId) {
@@ -917,7 +922,6 @@
                 }
             } catch (e) {}
 
-            // 雙通道備援：直接從 Google 試算表「釣魚圖鑑」分頁同步最新紀錄，確保圖鑑數量與魚隻圖示 100% 解鎖
             try {
                 const gvizRecords = await fetchDexViaSheetGviz(cleanId);
                 if (Object.keys(gvizRecords).length > 0 || !loadedFromGas) {
@@ -1601,11 +1605,22 @@
             records: {}
         };
 
-        /* ==================== 5. 畫布自適應尺寸保底 ==================== */
+        /* ==================== 5. 畫布自適應尺寸與防遮擋定位 ==================== */
         function getViewSize() {
             const w = window.innerWidth || document.documentElement.clientWidth || 1280;
             const h = window.innerHeight || document.documentElement.clientHeight || 720;
             return { w: Math.max(320, w), h: Math.max(320, h) };
+        }
+
+        function adjustTopHudOffset() {
+            const topBar = document.getElementById('top-bar');
+            const toast = document.getElementById('status-toast');
+            const fightHud = document.getElementById('fight-hud');
+            if (!topBar) return;
+            const rect = topBar.getBoundingClientRect();
+            const bottomY = Math.max(68, Math.ceil(rect.bottom + 10));
+            if (toast) toast.style.top = `${bottomY}px`;
+            if (fightHud) fightHud.style.top = `${bottomY}px`;
         }
 
         function resizeCanvas() {
@@ -1614,6 +1629,7 @@
             canvas.width = Math.floor(w * dpr);
             canvas.height = Math.floor(h * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            adjustTopHudOffset();
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
@@ -2331,6 +2347,7 @@
                 mainBtn.textContent = '收下漁獲・繼續釣魚';
                 setToast('成功起魚！可點擊圖鑑查看已收錄魚種');
             }
+            adjustTopHudOffset();
         }
 
         function resetToIdle() {
@@ -2822,6 +2839,7 @@
         loadCloudFishingDex();
         updateTensionUI(18);
         syncControlsUI();
+        setTimeout(adjustTopHudOffset, 120);
         requestAnimationFrame(renderFrame);
 
         function resyncFishingSessionAndDex() {
@@ -2840,6 +2858,7 @@
                 updateStudentBindUI();
                 updateDexBadge();
             }
+            adjustTopHudOffset();
         }
         window.addEventListener('pageshow', resyncFishingSessionAndDex);
         document.addEventListener('visibilitychange', () => {
