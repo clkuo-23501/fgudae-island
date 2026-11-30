@@ -58,7 +58,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">目標證照</label>
-            <select id="new-team-cert" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
+            <select id="new-team-cert" onchange="renderSubpage()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
               <option value="永續發展基礎能力測驗">永續發展基礎能力測驗</option>
               <option value="信託業務人員">信託業務人員</option>
               <option value="金融市場常識與職業道德">金融市場常識與職業道德</option>
@@ -75,6 +75,7 @@
             <input id="new-team-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50" />
           </div>
         </div>
+        <div id="subpage-mentor-hint" class="text-xs font-bold text-[#3d7a47] bg-[#eff7f1] border border-[#dceee0] px-3 py-2 rounded-xl"></div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="new-team-loc" type="text" placeholder="共學時間地點（例：圖書館 3F 討論室・每週三 18:30）"
             class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
@@ -201,6 +202,18 @@
     let editingNoteId = null;
     let confirmDeleteNoteId = null;
     let isSyncingCamp = false;
+    let passedMentorsList = [];
+
+    async function loadPassedMentors() {
+      try {
+        const res = await fetch(`${DEFAULT_APPS_SCRIPT_URL}?action=getPassedMentors&t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && Array.isArray(data.students)) {
+          passedMentorsList = data.students;
+          renderSubpage();
+        }
+      } catch (e) {}
+    }
 
     async function sendToSheet(payload) {
       try {
@@ -527,6 +540,12 @@
 
       document.getElementById('create-team-section').classList.toggle('hidden', !isStudent);
       document.getElementById('create-note-section').classList.toggle('hidden', !isStudent);
+      const selectedCertForHint = document.getElementById('new-team-cert')?.value || '永續發展基礎能力測驗';
+      const matchedMentors = passedMentorsList.filter(st => Array.isArray(st.certs) && st.certs.some(c => String(c.name || '').includes(selectedCertForHint) || selectedCertForHint.includes(String(c.name || ''))));
+      const mentorHintEl = document.getElementById('subpage-mentor-hint');
+      if (mentorHintEl) {
+        mentorHintEl.textContent = `🏅 可請益已考取學長姐（${matchedMentors.length} 位）：${matchedMentors.length ? matchedMentors.map(m => `${AuthService.maskName(m.name)} (${m.grade})`).join('、') : '尚無紀錄，歡迎搶先開團！'}`;
+      }
       if (isStudent) {
         const sidInput = document.getElementById('note-sid');
         if (sidInput && !sidInput.value && session.fullId) sidInput.value = session.fullId;
@@ -703,6 +722,7 @@
     };
 
     renderSubpage();
+    loadPassedMentors();
     loadCampFromSheet(true);
   </script>
 </body>
