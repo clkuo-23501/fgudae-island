@@ -576,6 +576,22 @@
             background: rgba(30, 41, 59, 0.65);
             margin-bottom: 8px;
         }
+    @media (max-width: 640px) {
+      .hud-top-bar, #top-hud, header {
+        gap: 6px !important;
+        padding: 8px 10px !important;
+      }
+      .hud-top-bar button, .hud-top-bar .pill,
+      #top-hud button, #top-hud .pill {
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+      }
+      #hint-banner, .hint-banner, #cast-hint, [data-hint-banner] {
+        top: 106px !important;
+        max-width: 90vw !important;
+        font-size: 12px !important;
+      }
+    }
     </style>
 </head>
 <body>
