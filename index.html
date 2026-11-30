@@ -598,24 +598,7 @@
     const STUDY_NOTES_LIBRARY = DEFAULT_STUDY_NOTES.map(item => Object.assign({}, item));
 
     const DEFAULT_PRACTICE_TEAMS = [
-      {
-        id: 'tm1', cert: '永續發展基礎能力測驗', examDate: '2026/12/20 應試梯次',
-        leader: '陳品睿', leaderId: '113175105', grade: '113級', location: '圖書館 3F 討論室・每週三 18:30',
-        max: 5, joined: false,
-        members: [
-          { name: '陳品睿', studentId: '113175105', grade: '113級', role: '團長', note: '已整理重點章節，歡迎一起衝刺！' },
-          { name: '邱宥睿', studentId: '113175101', grade: '113級', role: '成員', note: '想拿永續基礎證照，每週三準時到。' }
-        ]
-      },
-      {
-        id: 'tm2', cert: '信託業務人員', examDate: '2026/12/27 應試梯次',
-        leader: '馬範懿', leaderId: '112175101', grade: '112級', location: '雲起樓共學空間・每週四 19:00',
-        max: 4, joined: false,
-        members: [
-          { name: '馬範懿', studentId: '112175101', grade: '112級', role: '團長', note: '考前刷近五屆歷屆題庫＋法規口訣！' },
-          { name: '陳家佩', studentId: '114175001', grade: '114級', role: '成員', note: '準備考第一張銀行證照！' }
-        ]
-      }
+    
     ];
     const PRACTICE_TEAMS = DEFAULT_PRACTICE_TEAMS.map(item => Object.assign({}, item, { members: item.members.map(m => Object.assign({}, m)) }));
 
