@@ -272,7 +272,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(Object.assign({ source: 'fgu_island_camp' }, payload))
         });
-        state.lastSyncMessage = `✅ 已自動寫入 Google 試算表「${payload.sheetTab}」分頁！`;
+        state.lastSyncMessage = `✅ 已自動寫入 Google 試算表「${payload.sheetTab}」分頁（學號：${payload.studentId || '—'}・姓名：${payload.name || '—'}）！`;
         setTimeout(() => { fetchLiveCampData(true); }, 900);
       } catch (e) {
         state.lastSyncMessage = '⚠️ 試算表寫入失敗，請確認 Apps Script 已部署新版本';
@@ -296,7 +296,6 @@
         }
       } catch (e) {}
 
-      // 備援方案：若 Apps Script 尚未更新部署，直接透過 Google 試算表公開接口讀取「揪團練功」與「歷屆筆記」
       if (!loadedFromGas) {
         try {
           const [teamRows, noteRows] = await Promise.all([
@@ -313,6 +312,12 @@
       if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
     }
 
+    function inferGradeFromId(studentId, fallbackGrade = '') {
+      if (fallbackGrade && fallbackGrade !== '在校生') return fallbackGrade;
+      const m = String(studentId || '').trim().match(/^(\d{3})/);
+      return m ? `${m[1]}級` : (fallbackGrade || '在校生');
+    }
+
     function applyFetchedCampPayload(rawTeams, rawNotes) {
       if (Array.isArray(rawTeams)) {
         const seenKeys = new Set();
@@ -320,8 +325,27 @@
         rawTeams.forEach(t => {
           const k = `${t.cert}||${t.examDate}||${t.location}`;
           seenKeys.add(k);
-          const joinedByMe = !!(state.studentFullId && Array.isArray(t.members) && t.members.some(m => String(m.studentId || '').toUpperCase() === state.studentFullId.toUpperCase()));
-          mergedTeams.push(Object.assign({}, t, { joined: joinedByMe }));
+          const resolvedLeaderId = String(t.leaderId || '').trim().toUpperCase();
+          const matchedLeader = resolvedLeaderId ? findStudentById(resolvedLeaderId) : null;
+          const resolvedLeaderName = (matchedLeader && matchedLeader.name) || t.leader || '同學';
+          const resolvedGrade = inferGradeFromId(resolvedLeaderId, (matchedLeader && matchedLeader.grade) || t.grade);
+          const membersList = Array.isArray(t.members) ? t.members.map(m => {
+            const mSid = String(m.studentId || '').trim().toUpperCase();
+            const mInfo = mSid ? findStudentById(mSid) : null;
+            return Object.assign({}, m, {
+              studentId: mSid,
+              name: (mInfo && mInfo.name) || m.name || '同學',
+              grade: inferGradeFromId(mSid, (mInfo && mInfo.grade) || m.grade)
+            });
+          }) : [];
+          const joinedByMe = !!(state.studentFullId && membersList.some(m => String(m.studentId || '').toUpperCase() === state.studentFullId.toUpperCase()));
+          mergedTeams.push(Object.assign({}, t, {
+            leaderId: resolvedLeaderId,
+            leader: resolvedLeaderName,
+            grade: resolvedGrade,
+            members: membersList,
+            joined: joinedByMe
+          }));
         });
         DEFAULT_PRACTICE_TEAMS.forEach(dt => {
           const k = `${dt.cert}||${dt.examDate}||${dt.location}`;
@@ -374,9 +398,10 @@
         const col0 = String(r[0] || '').trim();
         const actionLabel = String(r[1] || '').trim();
         if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
-        const grade = String(r[2] || '').trim() || '在校生';
         const studentId = String(r[3] || '').trim().toUpperCase();
-        const name = String(r[4] || '').trim();
+        const matched = studentId ? findStudentById(studentId) : null;
+        const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
+        const name = (matched && matched.name) || String(r[4] || '').trim() || '同學';
         const cert = String(r[5] || '').trim();
         const examDate = String(r[6] || '').trim();
         const location = String(r[7] || '').trim();
@@ -388,17 +413,17 @@
           if (pos !== -1) teamsOrder.splice(pos, 1);
         } else if (actionLabel.includes('加入')) {
           if (!teamsMap[key]) {
-            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name || '同學', leaderId: studentId, grade, location, max: 5, members: [] };
+            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5, members: [] };
             teamsOrder.push(key);
           }
-          if (name && !teamsMap[key].members.some(m => (studentId && m.studentId === studentId) || m.name === name)) {
+          if (!teamsMap[key].members.some(m => (studentId && m.studentId === studentId) || m.name === name)) {
             teamsMap[key].members.push({ name, studentId, grade, role: '成員', note: '+1 一起衝刺考照！' });
           }
         } else {
           if (!teamsMap[key]) {
             teamsMap[key] = {
-              id: 'gviz_tm_' + idx, cert, examDate, leader: name || '同學', leaderId: studentId, grade, location, max: 5,
-              members: [{ name: name || '同學', studentId, grade, role: '團長', note: '歡迎一起組隊練功！' }]
+              id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5,
+              members: [{ name, studentId, grade, role: '團長', note: '歡迎一起組隊練功！' }]
             };
             teamsOrder.push(key);
           } else {
@@ -418,9 +443,10 @@
         const col0 = String(r[0] || '').trim();
         const actionLabel = String(r[1] || '').trim();
         if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
-        const grade = String(r[2] || '').trim() || '在校生';
         const studentId = String(r[3] || '').trim().toUpperCase();
-        const author = String(r[4] || '').trim();
+        const matched = studentId ? findStudentById(studentId) : null;
+        const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
+        const author = (matched && matched.name) || String(r[4] || '').trim() || '同學';
         const cert = String(r[5] || '').trim();
         const summary = String(r[6] || '').trim();
         const appOrSite = String(r[7] || '').trim() || '系上共學講義';
@@ -432,7 +458,7 @@
           if (pos !== -1) notesOrder.splice(pos, 1);
         } else {
           if (!notesMap[nKey]) notesOrder.push(nKey);
-          notesMap[nKey] = { id: 'gviz_nt_' + idx, cert, author: author || '同學', studentId, cohort: grade, appOrSite, summary };
+          notesMap[nKey] = { id: 'gviz_nt_' + idx, cert, author, studentId, cohort: grade, appOrSite, summary };
         }
       });
       return notesOrder.map(k => notesMap[k]).filter(Boolean).reverse();
@@ -476,6 +502,11 @@
             .filter(st => st.name && st.certs.length > 0);
           liveCertHeaders = Array.from(headersSet);
           mentorLoadStatus = 'loaded';
+          if (state.studentFullId && !state.studentProfile) {
+            state.studentProfile = findStudentById(state.studentFullId);
+            updateHudRoleBadge();
+          }
+          fetchLiveCampData(true);
           if (state.selectedIslandId === 'camp' || state.selectedIslandId === 'peaks') {
             openIslandDrawer(state.selectedIslandId);
           }
@@ -613,6 +644,7 @@
       role: 'visitor',
       studentLast3: '',
       studentFullId: '',
+      studentCustomName: '',
       studentProfile: null,
       selectedIslandId: null,
       reduceMotion: false,
@@ -633,7 +665,7 @@
       campLoading: false,
       peaksCohort: '全部',
       offerFilter: '全部',
-      fishingStatus: 'idle', // 'idle' | 'casting' | 'caught'
+      fishingStatus: 'idle',
       currentCatch: null,
       catchHistory: [],
       onlineBase: 11,
@@ -654,7 +686,24 @@
 
     function findStudentById(rawId) {
       const clean = String(rawId || '').trim().toUpperCase();
-      return SHEET_STUDENTS.find(s => s.studentId.toUpperCase() === clean) || null;
+      if (!clean) return null;
+      const pool = Array.isArray(liveSheetStudents) && liveSheetStudents.length > 0 ? liveSheetStudents : SHEET_STUDENTS;
+      const matched = pool.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
+      if (matched) return matched;
+      const gradeMatch = clean.match(/^(\d{3})/);
+      if (gradeMatch) {
+        return { studentId: clean, grade: `${gradeMatch[1]}級`, name: '' };
+      }
+      return null;
+    }
+
+    function getCurrentStudentIdentity() {
+      const sid = String(state.studentFullId || '').trim().toUpperCase();
+      const matched = sid ? findStudentById(sid) : null;
+      const customName = String(state.studentCustomName || '').trim();
+      const name = (matched && matched.name) || customName || (state.studentProfile && state.studentProfile.name) || (sid ? `同學(${sid.slice(-3)})` : '在校生');
+      const grade = inferGradeFromId(sid, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
+      return { studentId: sid, name, grade };
     }
 
     function fillDemoStudentId(id) {
@@ -2157,6 +2206,12 @@
             ${isStudent ? `
               <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2 relative">
                 <div class="text-xs font-black text-slate-800">➕ 發起新共學讀書會（練功登記）</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="new-team-sid" type="text" value="${escapeHtml(state.studentFullId)}" placeholder="學號"
+                    class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-50" />
+                  <input id="new-team-name" type="text" value="${escapeHtml(getCurrentStudentIdentity().name)}" placeholder="姓名（如：王小明）"
+                    class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
                 <div>
                   <button type="button" onclick="toggleCalendarPopover()"
                     class="w-full text-left px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50/40 text-xs font-bold text-slate-700 transition">
@@ -2180,6 +2235,7 @@
                 const isOwner = isStudent && tm.leaderId && tm.leaderId.toUpperCase() === state.studentFullId.toUpperCase();
                 const isEditing = isOwner && state.editingTeamId === tm.id;
                 const isConfirmDel = isOwner && state.confirmDeleteTeamId === tm.id;
+                const leaderIdLabel = tm.leaderId ? (isStudent ? tm.leaderId : `末三碼 ${tm.leaderId.slice(-3)}`) : '未填學號';
                 return `
                   <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2">
                     <div onclick="toggleTeamExpand('${tm.id}')" class="cursor-pointer space-y-1">
@@ -2200,7 +2256,8 @@
                         </div>
                       </div>
                       <div class="text-[11px] font-bold text-[#b5653b]">📅 ${escapeHtml(tm.examDate)}</div>
-                      <div class="text-[11px] text-slate-600">📍 ${escapeHtml(tm.location)}・團長：${formatDisplayName(tm.leader)}（${tm.grade}）</div>
+                      <div class="text-[11px] text-slate-600">📍 ${escapeHtml(tm.location)}</div>
+                      <div class="text-[11px] font-bold text-slate-700">👑 團長：${formatDisplayName(tm.leader)}（${escapeHtml(tm.grade)}・學號：${escapeHtml(leaderIdLabel)}）</div>
                       <div class="text-[11px] font-bold text-[#2b7a9b]">${expanded ? '▲ 收合參與成員名單' : `▼ 點擊查看 ${tm.members.length} 位參與成員`}</div>
                     </div>
 
@@ -2233,16 +2290,19 @@
 
                     ${expanded ? `
                       <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 border border-slate-200/80">
-                        ${tm.members.map(mb => `
-                          <div class="flex items-center justify-between text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">
-                            <div>
-                              <span class="font-bold text-slate-800">${formatDisplayName(mb.name)}</span>
-                              <span class="text-slate-400 ml-1">${mb.grade}${isStudent && mb.studentId ? ` · ${mb.studentId}` : ''}</span>
-                              <div class="text-slate-500 mt-0.5">${escapeHtml(mb.note)}</div>
+                        ${tm.members.map(mb => {
+                          const mbIdText = mb.studentId ? (isStudent ? mb.studentId : `末三碼 ${mb.studentId.slice(-3)}`) : '未填學號';
+                          return `
+                            <div class="flex items-center justify-between text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">
+                              <div>
+                                <span class="font-bold text-slate-800">${formatDisplayName(mb.name)}</span>
+                                <span class="text-slate-500 ml-1">${escapeHtml(mb.grade)} · 學號：${escapeHtml(mbIdText)}</span>
+                                <div class="text-slate-500 mt-0.5">${escapeHtml(mb.note)}</div>
+                              </div>
+                              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">${escapeHtml(mb.role)}</span>
                             </div>
-                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">${mb.role}</span>
-                          </div>
-                        `).join('')}
+                          `;
+                        }).join('')}
                       </div>
                     ` : ''}
 
@@ -2265,7 +2325,7 @@
                 <div class="grid grid-cols-2 gap-2">
                   <input id="note-sid" type="text" value="${escapeHtml(state.studentFullId)}" placeholder="學號"
                     class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono" />
-                  <input id="note-name" type="text" value="${escapeHtml(state.studentProfile ? state.studentProfile.name : '')}" placeholder="姓名"
+                  <input id="note-name" type="text" value="${escapeHtml(getCurrentStudentIdentity().name)}" placeholder="姓名"
                     class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
                 </div>
                 <select id="note-cert" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
@@ -2287,12 +2347,13 @@
                 const isNoteOwner = isStudent && nt.studentId && nt.studentId.toUpperCase() === state.studentFullId.toUpperCase();
                 const isEditingNote = isNoteOwner && state.editingNoteId === nt.id;
                 const isConfirmDelNote = isNoteOwner && state.confirmDeleteNoteId === nt.id;
+                const noteIdLabel = nt.studentId ? (isStudent ? nt.studentId : `末三碼 ${nt.studentId.slice(-3)}`) : '未填學號';
                 return `
                   <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                       <span class="text-xs font-black text-[#b5653b]">📘 ${escapeHtml(nt.cert)}</span>
                       <div class="flex items-center gap-1.5">
-                        <span class="text-[11px] text-slate-400 font-bold">${nt.cohort} · ${formatDisplayName(nt.author)}${isStudent && nt.studentId ? ` (${nt.studentId})` : ''}</span>
+                        <span class="text-[11px] text-slate-400 font-bold">${escapeHtml(nt.cohort)} · ${formatDisplayName(nt.author)} (${escapeHtml(noteIdLabel)})</span>
                         ${isNoteOwner ? `
                           <button type="button" onclick="startEditStudyNote('${nt.id}')"
                             class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-100 text-slate-700 text-[11px] font-bold">
@@ -2566,12 +2627,13 @@
       tm.examDate = newDate;
       tm.location = newLoc;
       state.editingTeamId = null;
+      const actor = getCurrentStudentIdentity();
       syncCampRecordToSheet({
         sheetTab: '揪團練功',
         actionLabel: '修改共學讀書會',
-        grade: tm.grade,
-        studentId: state.studentFullId,
-        name: tm.leader,
+        grade: tm.grade || actor.grade,
+        studentId: tm.leaderId || actor.studentId,
+        name: tm.leader || actor.name,
         cert: tm.cert,
         examDate: tm.examDate,
         location: tm.location,
@@ -2586,12 +2648,13 @@
       const removed = PRACTICE_TEAMS[idx];
       PRACTICE_TEAMS.splice(idx, 1);
       state.confirmDeleteTeamId = null;
+      const actor = getCurrentStudentIdentity();
       syncCampRecordToSheet({
         sheetTab: '揪團練功',
         actionLabel: '刪除共學讀書會',
-        grade: removed.grade,
-        studentId: state.studentFullId,
-        name: removed.leader,
+        grade: removed.grade || actor.grade,
+        studentId: removed.leaderId || actor.studentId,
+        name: removed.leader || actor.name,
         cert: removed.cert,
         examDate: removed.examDate,
         location: removed.location,
@@ -2628,25 +2691,37 @@
 
     window.createNewPracticeTeam = () => {
       if (state.role !== 'student') return;
+      const sidInput = (document.getElementById('new-team-sid')?.value || state.studentFullId || '').trim().toUpperCase();
+      const nameInput = (document.getElementById('new-team-name')?.value || '').trim();
       const loc = document.getElementById('new-team-loc').value.trim();
       if (!state.selectedExamDate || !loc) return;
-      const leaderName = state.studentProfile ? state.studentProfile.name : `在校生(${state.studentLast3})`;
-      const leaderGrade = state.studentProfile ? state.studentProfile.grade : '在校生';
+      if (nameInput) {
+        state.studentCustomName = nameInput;
+        try {
+          const raw = sessionStorage.getItem(SESSION_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, parsed, { customName: nameInput })));
+        } catch (e) {}
+      }
+      const matched = sidInput ? findStudentById(sidInput) : null;
+      const leaderName = (matched && matched.name) || nameInput || (sidInput ? `同學(${sidInput.slice(-3)})` : '在校生');
+      const leaderGrade = inferGradeFromId(sidInput, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
       const examLabel = `${state.selectedExamDate} 應試梯次`;
       const newId = 'tm_' + Date.now();
       PRACTICE_TEAMS.unshift({
         id: newId, cert: state.selectedCert, examDate: examLabel,
-        leader: leaderName, leaderId: state.studentFullId, grade: leaderGrade,
+        leader: leaderName, leaderId: sidInput || state.studentFullId, grade: leaderGrade,
         location: loc, max: 5, joined: true,
-        members: [{ name: leaderName, studentId: state.studentFullId, grade: leaderGrade, role: '團長', note: '歡迎一起組隊練功！' }]
+        members: [{ name: leaderName, studentId: sidInput || state.studentFullId, grade: leaderGrade, role: '團長', note: '歡迎一起組隊練功！' }]
       });
       state.expandedTeamIds[newId] = true;
       state.selectedExamDate = '';
+      updateHudRoleBadge();
       syncCampRecordToSheet({
         sheetTab: '揪團練功',
         actionLabel: '發起共學讀書會',
         grade: leaderGrade,
-        studentId: state.studentFullId,
+        studentId: sidInput || state.studentFullId,
         name: leaderName,
         cert: state.selectedCert,
         examDate: examLabel,
@@ -2659,17 +2734,16 @@
       if (state.role !== 'student') return;
       const tm = PRACTICE_TEAMS.find(t => t.id === id);
       if (!tm || tm.joined) return;
-      const name = state.studentProfile ? state.studentProfile.name : `在校生(${state.studentLast3})`;
-      const grade = state.studentProfile ? state.studentProfile.grade : '在校生';
+      const actor = getCurrentStudentIdentity();
       tm.joined = true;
-      tm.members.push({ name, studentId: state.studentFullId, grade, role: '成員', note: '+1 一起衝刺考照！' });
+      tm.members.push({ name: actor.name, studentId: actor.studentId, grade: actor.grade, role: '成員', note: '+1 一起衝刺考照！' });
       state.expandedTeamIds[id] = true;
       syncCampRecordToSheet({
         sheetTab: '揪團練功',
         actionLabel: '+1 加入共學',
-        grade,
-        studentId: state.studentFullId,
-        name,
+        grade: actor.grade,
+        studentId: actor.studentId,
+        name: actor.name,
         cert: tm.cert,
         examDate: tm.examDate,
         location: tm.location,
@@ -2686,7 +2760,7 @@
       const app = document.getElementById('note-app').value.trim();
       if (!sid || !name || !tip) return;
       const matched = findStudentById(sid);
-      const cohort = matched ? matched.grade : (state.studentProfile ? state.studentProfile.grade : '在校生');
+      const cohort = inferGradeFromId(sid, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
       const appOrSite = app || '系上共學講義';
       STUDY_NOTES_LIBRARY.unshift({
         id: 'n_' + Date.now(), cert, author: name, studentId: sid,
@@ -2785,9 +2859,8 @@
       if (!dot || !txt) return;
       if (state.role === 'student') {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-[#2b7a9b]';
-        txt.textContent = state.studentProfile
-          ? `${state.studentProfile.grade} ${state.studentProfile.name} (${state.studentLast3})`
-          : `在校生 (末三碼: ${state.studentLast3})`;
+        const actor = getCurrentStudentIdentity();
+        txt.textContent = `${actor.grade} ${actor.name} (${state.studentLast3})`;
       } else {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-[#3d7a47]';
         txt.textContent = '訪客模式';
@@ -2803,8 +2876,12 @@
             state.role = 'student';
             state.studentLast3 = parsed.last3;
             state.studentFullId = parsed.fullId || '';
-            if (parsed.displayName) {
-              state.studentProfile = { grade: parsed.grade || '在校生', name: parsed.displayName };
+            state.studentCustomName = parsed.customName || '';
+            const matched = state.studentFullId ? findStudentById(state.studentFullId) : null;
+            if (matched && matched.name) {
+              state.studentProfile = { grade: inferGradeFromId(state.studentFullId, matched.grade), name: matched.name };
+            } else if (parsed.displayName) {
+              state.studentProfile = { grade: inferGradeFromId(state.studentFullId, parsed.grade), name: parsed.displayName };
             }
             document.getElementById('role-modal')?.classList.add('hidden');
           }
@@ -2836,13 +2913,17 @@
             state.role = 'student';
             state.studentFullId = raw.toUpperCase();
             state.studentLast3 = state.studentFullId.slice(-3);
-            state.studentProfile = findStudentById(state.studentFullId);
+            const matched = findStudentById(state.studentFullId);
+            state.studentProfile = matched && matched.name
+              ? { grade: inferGradeFromId(state.studentFullId, matched.grade), name: matched.name }
+              : { grade: inferGradeFromId(state.studentFullId), name: '' };
             try {
               sessionStorage.setItem(SESSION_KEY, JSON.stringify({
                 role: 'student',
                 last3: state.studentLast3,
-                grade: state.studentProfile ? state.studentProfile.grade : '在校生',
-                displayName: state.studentProfile ? state.studentProfile.name : '',
+                grade: state.studentProfile.grade,
+                displayName: state.studentProfile.name,
+                customName: state.studentCustomName,
                 fullId: state.studentFullId
               }));
             } catch (e) {}
@@ -2850,6 +2931,7 @@
             state.role = 'visitor';
             state.studentFullId = '';
             state.studentLast3 = '';
+            state.studentCustomName = '';
             state.studentProfile = null;
             try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
           }
