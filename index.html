@@ -137,51 +137,51 @@
     </div>
   </header>
 
-      <!-- 歡迎來到【新手村】訪客乘船登島歡迎詞彈窗 -->
-      <div id="village-welcome-modal" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
-        <div class="bg-[#fcfaf5] rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-2 border-[#cce3d0] space-y-4">
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3d7a47] to-[#2b7a9b] flex items-center justify-center text-2xl shadow-sm">⛵</div>
-              <div>
-                <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">訪客啟航抵達</span>
-                <h2 class="text-xl font-black text-slate-800 mt-0.5">歡迎來到【新手村】！</h2>
-              </div>
-            </div>
-            <button type="button" onclick="closeVillageWelcomeModal(false)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
+  <!-- 歡迎來到【新手村】訪客乘船登島歡迎詞彈窗 -->
+  <div id="village-welcome-modal" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
+    <div class="bg-[#fcfaf5] rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-2 border-[#cce3d0] space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3d7a47] to-[#2b7a9b] flex items-center justify-center text-2xl shadow-sm">⛵</div>
+          <div>
+            <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#dceee0] text-[#285932]">訪客啟航抵達</span>
+            <h2 class="text-xl font-black text-slate-800 mt-0.5">歡迎來到【新手村】！</h2>
           </div>
-
-          <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2.5">
-            <p class="font-bold text-slate-800">剛踏入這座學習島嶼的冒險者，對大學生活還充滿好奇與未知嗎？</p>
-            <p>在正式前往「揪團練功」與「百岳修煉島」挑戰之前，先來村子裡坐坐吧！這裡收藏了學長姐們走過的真實足跡——無論是飛往海外的跨海遠征記、課堂與專題的技能樹養成、熱血沸騰的公會大冒險，還是搶先踏入企業的前哨戰紀錄，都是最真實的過來人經驗談。</p>
-            <p class="font-bold text-[#285932]">點選下方感興趣的冒險標籤，看看未來的你，可以在這裡解鎖哪些精彩劇情！</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="enterVillageWithTag('跨海遠征記')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-              <div class="text-xs font-black text-[#3d7a47]">✈️ #跨海遠征記</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">海外姐妹校交換故事</div>
-            </button>
-            <button type="button" onclick="enterVillageWithTag('技能樹養成')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-              <div class="text-xs font-black text-[#3d7a47]">📊 #技能樹養成</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">經濟模型與數據實作</div>
-            </button>
-            <button type="button" onclick="enterVillageWithTag('公會大冒險')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-              <div class="text-xs font-black text-[#3d7a47]">🚩 #公會大冒險</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">經濟營隊與社團籌辦</div>
-            </button>
-            <button type="button" onclick="enterVillageWithTag('前哨戰紀錄')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
-              <div class="text-xs font-black text-[#3d7a47]">🏢 #前哨戰紀錄</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">暑期金控與企業實習</div>
-            </button>
-          </div>
-
-          <button type="button" onclick="enterVillageWithTag('全部')"
-            class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#3d7a47] to-[#2b7a9b] hover:opacity-95 text-white font-black text-sm shadow-md transition">
-            踏入冒險新手村探索 ➔
-          </button>
         </div>
+        <button type="button" onclick="closeVillageWelcomeModal(false)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
       </div>
+
+      <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2.5">
+        <p class="font-bold text-slate-800">剛踏入這座學習島嶼的冒險者，對大學生活還充滿好奇與未知嗎？</p>
+        <p>在正式前往「揪團練功」與「百岳修煉島」挑戰之前，先來村子裡坐坐吧！這裡收藏了學長姐們走過的真實足跡——無論是飛往海外的跨海遠征記、課堂與專題的技能樹養成、熱血沸騰的公會大冒險，還是搶先踏入企業的前哨戰紀錄，都是最真實的過來人經驗談。</p>
+        <p class="font-bold text-[#285932]">點選下方感興趣的冒險標籤，看看未來的你，可以在這裡解鎖哪些精彩劇情！</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="enterVillageWithTag('跨海遠征記')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+          <div class="text-xs font-black text-[#3d7a47]">✈️ #跨海遠征記</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">海外姐妹校交換故事</div>
+        </button>
+        <button type="button" onclick="enterVillageWithTag('技能樹養成')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+          <div class="text-xs font-black text-[#3d7a47]">📊 #技能樹養成</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">經濟模型與數據實作</div>
+        </button>
+        <button type="button" onclick="enterVillageWithTag('公會大冒險')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+          <div class="text-xs font-black text-[#3d7a47]">🚩 #公會大冒險</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">經濟營隊與社團籌辦</div>
+        </button>
+        <button type="button" onclick="enterVillageWithTag('前哨戰紀錄')" class="p-2.5 rounded-xl bg-white hover:bg-[#eff7f1] border border-slate-200 hover:border-[#3d7a47] text-left transition">
+          <div class="text-xs font-black text-[#3d7a47]">🏢 #前哨戰紀錄</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">暑期金控與企業實習</div>
+        </button>
+      </div>
+
+      <button type="button" onclick="enterVillageWithTag('全部')"
+        class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#3d7a47] to-[#2b7a9b] hover:opacity-95 text-white font-black text-sm shadow-md transition">
+        踏入冒險新手村探索 ➔
+      </button>
+    </div>
+  </div>
 
   <!-- 身分選擇與學號驗證彈窗 -->
   <div id="role-modal" class="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300">
@@ -436,25 +436,6 @@
         }
       });
       return notesOrder.map(k => notesMap[k]).filter(Boolean).reverse();
-    }
-          if (Array.isArray(data.notes)) {
-            const seenNoteKeys = new Set();
-            const mergedNotes = [];
-            data.notes.forEach(n => {
-              const k = `${String(n.studentId || '').toUpperCase()}||${n.cert}||${n.summary}`;
-              seenNoteKeys.add(k);
-              mergedNotes.push(n);
-            });
-            DEFAULT_STUDY_NOTES.forEach(dn => {
-              const k = `${String(dn.studentId || '').toUpperCase()}||${dn.cert}||${dn.summary}`;
-              if (!seenNoteKeys.has(k)) mergedNotes.push(dn);
-            });
-            STUDY_NOTES_LIBRARY.splice(0, STUDY_NOTES_LIBRARY.length, ...mergedNotes);
-          }
-        }
-      } catch (e) {}
-      state.campLoading = false;
-      if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
     }
 
     const SHEET_STUDENTS = [];
@@ -946,20 +927,17 @@
       headGroup.add(hairCap);
 
       if (isFemale) {
-        // 僅包覆後腦勺的半圓柱長髮（只畫背面弧度，絕不擋住正面臉龐）
         const backHair = new THREE.Mesh(
           new THREE.CylinderGeometry(0.21, 0.23, 0.34, 12, 1, false, Math.PI * 0.65, Math.PI * 0.7),
           hairMat
         );
         backHair.position.set(0, -0.1, -0.04);
 
-        // 兩側耳旁垂墜的細長鬢角髮絲
         const sideLockL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.24, 8), hairMat);
         sideLockL.position.set(-0.2, -0.07, 0.03);
         const sideLockR = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.24, 8), hairMat);
         sideLockR.position.set(0.2, -0.07, 0.03);
 
-        // 額頭上方可愛齊瀏海
         const femaleBangs = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.08), hairMat);
         femaleBangs.position.set(0, 0.13, 0.18);
 
@@ -1037,12 +1015,10 @@
       const seatMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
       const pedalMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
 
-      // 天鵝船浮筒船身
       const body = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), whiteMat);
       body.scale.set(0.92, 0.55, 1.55);
       body.position.y = 0.22;
 
-      // 兩側立體天鵝翅膀
       const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), whiteMat);
       wingL.scale.set(0.28, 0.55, 1.35);
       wingL.position.set(-0.88, 0.48, -0.15);
@@ -1053,12 +1029,10 @@
       wingR.position.set(0.88, 0.48, -0.15);
       wingR.rotation.z = -0.22;
 
-      // 翹起的天鵝尾羽
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 8), whiteMat);
       tail.position.set(0, 0.55, -1.48);
       tail.rotation.x = -Math.PI * 0.32;
 
-      // 優雅彎曲的天鵝長頸與頭部
       const neckCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 0.45, 1.15),
         new THREE.Vector3(0, 1.15, 1.48),
@@ -1080,7 +1054,6 @@
       const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkMat);
       eyeR.position.set(0.18, 2.24, 1.68);
 
-      // 雙人腳踏座艙與腳踏板曲柄
       const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.25, 1.25), seatMat);
       cockpit.position.set(0, 0.38, -0.05);
 
@@ -1096,7 +1069,6 @@
         swanGroup.add(crank, pad);
       }
 
-      // 遮陽頂棚與支柱
       for (const sx of [-0.52, 0.52]) {
         for (const sz of [-0.55, 0.45]) {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 6), whiteMat);
@@ -1107,7 +1079,6 @@
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.1, 1.28), canopyMat);
       canopy.position.set(0, 1.65, -0.05);
 
-      // 水面波紋圈
       const ripple = new THREE.Mesh(
         new THREE.RingGeometry(1.28, 1.55, 24),
         new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
@@ -1134,7 +1105,6 @@
       boatVoyage.active = true;
       cameraAnim.active = false;
 
-      // 立即將鏡頭切換至西側廣角全景位，手機直式螢幕也能完整看見整座龜山島與小船出航
       const isPortrait = window.innerHeight > window.innerWidth;
       camera.position.set(
         boatVoyage.startPos.x - (isPortrait ? 34 : 26),
@@ -1195,7 +1165,6 @@
       sunLight.position.set(28, 48, 26);
       scene.add(sunLight);
 
-      // 不透明湛藍海面（確保水下島基座完全隱藏、看不到島底部）
       const waterGeo = new THREE.PlaneGeometry(340, 340, 56, 56);
       waterGeo.rotateX(-Math.PI / 2);
       waterBasePos = Float32Array.from(waterGeo.attributes.position.array);
@@ -1208,7 +1177,6 @@
       waterMesh.position.y = -0.35;
       scene.add(waterMesh);
 
-      // 西側 U 形圓潤三層山脈（緩坡寬闊山脊 + 錯落有致的自然高低起伏）
       const randMtn = createSeededRandom(202611);
       const mtnLayers = [
         { rad: 74, baseH: 20, rxBase: 19.5, rzBase: 17.5, color: 0x3b634b, count: 10 },
@@ -1233,7 +1201,6 @@
         }
       });
 
-      // 龜山島（側面正對山谷缺口）
       const guishan = new THREE.Group();
       const shell = makeRoundedHill(7.8, 7.6, 12.2, 0x3d7349, false);
       const head = makeRoundedHill(4.6, 5.2, 5.2, 0x4b8556, false);
@@ -1263,7 +1230,6 @@
         scene.add(sp);
       }
 
-      // 雲朵與台灣藍鵲
       for (let c = 0; c < 6; c++) {
         const cg = new THREE.Group();
         for (let b = 0; b < 3; b++) {
@@ -1285,7 +1251,6 @@
         scene.add(magpieObj.group);
       }
 
-      // 五座獨立小島（深埋海床基座看不到底部 + 海岸海浪白沫環 + 樹木植栽 + 男女生角色）
       const shirtPalette = [0xe06d53, 0x3b82f6, 0xeab308, 0x10b981, 0x8b5cf6];
       const hairPalette = [0x1e293b, 0x4a2c18, 0x2c1e16, 0x5c3a21];
       const treePlacements = [
@@ -1364,7 +1329,6 @@
           root.add(shrub);
         });
 
-        // 島嶼專屬建築地標
         if (cfg.id === 'portal') {
           const arch = new THREE.Mesh(
             new THREE.TorusGeometry(1.75, 0.3, 10, 22, Math.PI),
@@ -1465,7 +1429,6 @@
             }
           }
         } else if (cfg.id === 'fishing') {
-          // 釣魚島內側海灣：延伸出海岸的木棧釣魚碼頭、小遮陽傘、釣桶與拿著釣竿的漁夫
           const pier = new THREE.Mesh(
             new THREE.BoxGeometry(2.2, 0.16, 1.05),
             new THREE.MeshStandardMaterial({ color: 0x9c6b43, roughness: 0.85 })
@@ -1485,7 +1448,6 @@
             }
           }
 
-          // 涼亭小遮陽傘與魚桶
           const umbrellaPole = new THREE.Mesh(
             new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8),
             new THREE.MeshStandardMaterial({ color: 0xf8fafc })
@@ -1503,12 +1465,10 @@
           );
           bucket.position.set(-3.6, 0.78, 0.05);
 
-          // 碼頭邊拿著長釣竿的小漁夫
           const fisher = makeStudentCharacter(0xf59e0b, false, 0x1e293b);
           fisher.group.position.set(-3.95, 0.6, -0.3);
           fisher.group.rotation.y = -Math.PI * 0.5;
 
-          // 釣魚島上另外 2 位休閒看海聊天的同學（共 3 人）
           const islandPal1 = makeStudentCharacter(0x10b981, true, 0x4a2c18);
           islandPal1.group.position.set(-1.1, 0.72, 1.35);
           islandPal1.group.rotation.y = -Math.PI * 0.35;
@@ -1530,7 +1490,6 @@
           );
           bobber.position.set(-5.95, -0.15, -0.3);
 
-          // 躍出水面的小魚彩蛋
           jumpingFish = new THREE.Mesh(
             new THREE.ConeGeometry(0.16, 0.6, 8),
             new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.35, roughness: 0.3 })
@@ -1538,7 +1497,6 @@
           jumpingFish.rotation.z = Math.PI * 0.5;
           jumpingFish.position.set(-5.4, -0.4, -1.1);
 
-          // 停泊在釣魚島外側水面上的腳踩天鵝船（完全無遮蔽、不碰觸島岸）
           swanBoat = makePedalSwanBoat();
           swanBoat.position.set(-3.2, -0.18, 3.25);
           swanBoat.rotation.y = -Math.PI * 0.72;
@@ -1551,7 +1509,6 @@
 
           root.add(pier, umbrellaPole, umbrellaTop, bucket, fisher.group, islandPal1.group, islandPal2.group, rod, bobber, jumpingFish, swanBoat);
         } else if (cfg.id === 'jungle') {
-          // 叢林競技島專屬造景：木頭競技擂台、攀爬木架、香蕉桶與小猴子
           const arenaRing = new THREE.Mesh(
             new THREE.CylinderGeometry(1.75, 1.9, 0.25, 18),
             new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
@@ -1564,7 +1521,6 @@
           );
           arenaInner.position.set(0, 0.79, 0.2);
 
-          // 競技雙柱與橫桿
           const poleMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
           const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.6, 8), poleMat);
           postL.position.set(-1.1, 1.9, -0.7);
@@ -1580,7 +1536,6 @@
           );
           banner.position.set(0, 2.75, -0.7);
 
-          // 兩隻小猴子（棕色身體＋圓耳朵＋長尾巴）
           const monkeyMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.75 });
           const faceMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 });
           [[-0.65, 0.35, 0.4], [0.75, 0.45, -0.4]].forEach(([mx, mz, rotY]) => {
@@ -1636,7 +1591,6 @@
         islandGroups[cfg.id] = { group: root, phase: idx * 1.25, cfg };
       });
 
-      // 外圍五座島閉合環狀吊橋（釣魚島與叢林競技島為獨立海灣秘境）
       const ringIslands = ISLAND_CONFIGS.filter(c => !c.directUrl);
       for (let i = 0; i < ringIslands.length; i++) {
         const nextIdx = (i + 1) % ringIslands.length;
@@ -1656,7 +1610,6 @@
         bridges.push({ from: fromIdx, to: toIdx, planks, ropeL, ropeR });
       }
 
-      // 雨滴系統
       const rainCount = 450;
       const rainPos = new Float32Array(rainCount * 3);
       for (let i = 0; i < rainCount; i++) {
@@ -1674,7 +1627,6 @@
       visitorBoat.visible = false;
       scene.add(visitorBoat);
 
-      // 點擊射線偵測
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
       let downX = 0, downY = 0;
@@ -1879,7 +1831,6 @@
 
       if (boatVoyage.active && visitorBoat && camera) {
         boatVoyage.progress = Math.min(1, boatVoyage.progress + dt / boatVoyage.duration);
-        // 前段平穩啟航、後段緩緩減速靠岸
         const p = boatVoyage.progress;
         const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
         const curPos = new THREE.Vector3().lerpVectors(boatVoyage.startPos, boatVoyage.endPos, ease);
@@ -1893,7 +1844,6 @@
         visitorBoat.rotation.y = Math.atan2(nextPos.x - curPos.x, nextPos.z - curPos.z);
         visitorBoat.rotation.z = Math.sin(t * 3.5) * 0.045;
 
-        // 自動偵測手機直式 / 電腦橫式比例：前段廣角框住完整龜山島與小船，後段平滑跟隨至新手村碼頭
         const isPortrait = window.innerHeight > window.innerWidth;
         const viewShift = Math.min(1, Math.max(0, (p - 0.30) / 0.55));
         const smoothShift = viewShift * viewShift * (3 - 2 * viewShift);
@@ -2545,7 +2495,7 @@
               <div class="text-xs text-slate-400 text-center py-3">水桶還是空的，快拋出第一竿吧！</div>
             ` : `
               <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                ${state.catchHistory.map((item, idx) => `
+                ${state.catchHistory.map((item) => `
                   <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
                     <div class="flex items-center gap-2">
                       <span class="text-base">${item.icon}</span>
