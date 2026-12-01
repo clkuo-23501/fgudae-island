@@ -336,4 +336,2823 @@
       try {
         const raw = localStorage.getItem(HS_LOCAL_LEADS_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        if (
+        if (Array.isArray(parsed)) knownHighSchoolLeads = parsed;
+      } catch (e) {}
+    }
+
+    function saveCachedHighSchoolLead(entry) {
+      if (!entry || !entry.school || !entry.name) return;
+      const idx = knownHighSchoolLeads.findIndex(
+        x => x.school.trim() === entry.school.trim() && x.name.trim() === entry.name.trim()
+      );
+      if (idx >= 0) knownHighSchoolLeads[idx] = entry;
+      else knownHighSchoolLeads.push(entry);
+      try {
+        localStorage.setItem(HS_LOCAL_LEADS_KEY, JSON.stringify(knownHighSchoolLeads));
+      } catch (e) {}
+    }
+
+    function fetchHighSchoolLeadsFromSheet() {
+      loadCachedHighSchoolLeads();
+      const cbName = '__hsLeadsGviz_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); }, 6000);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cbName] = function (resp) {
+        cleanup();
+        const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+        rows.forEach(r => {
+          const c = r.c || [];
+          const school = String((c[1] && (c[1].f || c[1].v)) || '').trim();
+          const name = String((c[2] && (c[2].f || c[2].v)) || '').trim();
+          const grade = String((c[3] && (c[3].f || c[3].v)) || '').trim();
+          const contact = String((c[4] && (c[4].f || c[4].v)) || '').trim();
+          if (school && name && school !== '就讀高中') {
+            saveCachedHighSchoolLead({ school, name, grade, contact });
+          }
+        });
+        handleHighSchoolReturningLookup();
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${HS_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent('高中考生大禮包名單')}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+      script.onerror = cleanup;
+      document.head.appendChild(script);
+
+      if (HS_APPS_SCRIPT_URL) {
+        fetch(`${HS_APPS_SCRIPT_URL}?action=getHighSchoolLeads&t=${Date.now()}`, { cache: 'no-store' })
+          .then(r => r.json())
+          .then(d => {
+            if (d && d.status === 'ok' && Array.isArray(d.leads)) {
+              d.leads.forEach(item => saveCachedHighSchoolLead(item));
+              handleHighSchoolReturningLookup();
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    function findReturningHighSchoolLead(school, name) {
+      const s = String(school || '').trim();
+      const n = String(name || '').trim();
+      if (!s || !n) return null;
+      return knownHighSchoolLeads.find(x => x.school.trim() === s && x.name.trim() === n) || null;
+    }
+
+    window.handleHighSchoolReturningLookup = () => {
+      const school = (document.getElementById('hs-school-input')?.value || '').trim();
+      const name = (document.getElementById('hs-name-input')?.value || '').trim();
+      const badge = document.getElementById('hs-returning-badge');
+      const gradeEl = document.getElementById('hs-grade-input');
+      const contactEl = document.getElementById('hs-contact-input');
+      const matched = findReturningHighSchoolLead(school, name);
+      if (matched) {
+        if (gradeEl && matched.grade) gradeEl.value = matched.grade;
+        if (contactEl && matched.contact) contactEl.value = matched.contact;
+        badge?.classList.remove('hidden');
+      } else {
+        badge?.classList.add('hidden');
+      }
+    };
+
+    async function syncHighSchoolLeadToSheet(payload) {
+      saveCachedHighSchoolLead(payload);
+      if (!HS_APPS_SCRIPT_URL || !HS_APPS_SCRIPT_URL.trim()) return;
+      try {
+        await fetch(HS_APPS_SCRIPT_URL.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({
+            source: 'fgu_island_highschool',
+            targetSheetId: HS_SHEET_ID
+          }, payload))
+        });
+      } catch (e) {}
+    }
+
+    function getAppsScriptUrl() {
+      try {
+        const custom = localStorage.getItem(APPS_SCRIPT_URL_KEY);
+        if (custom && custom.trim()) return custom.trim();
+      } catch (e) {}
+      return DEFAULT_APPS_SCRIPT_URL;
+    }
+
+    async function syncCampRecordToSheet(payload) {
+      const targetUrl = getAppsScriptUrl();
+      try {
+        await fetch(targetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ source: 'fgu_island_camp' }, payload))
+        });
+        state.lastSyncMessage = `✅ 已自動寫入 Google 試算表「${payload.sheetTab}」分頁（學號：${payload.studentId || '—'}・姓名：${payload.name || '—'}）！`;
+        setTimeout(() => { fetchLiveCampData(true); }, 900);
+      } catch (e) {
+        state.lastSyncMessage = '⚠️ 試算表寫入失敗，請確認 Apps Script 已部署新版本';
+      }
+      if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
+    }
+
+    async function fetchLiveCampData(silent = false) {
+      const targetUrl = getAppsScriptUrl();
+      if (!silent) {
+        state.campLoading = true;
+        if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
+      }
+      let loadedFromGas = false;
+      try {
+        const res = await fetch(`${targetUrl}?action=getCampData&t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          loadedFromGas = true;
+          applyFetchedCampPayload(data.teams || [], data.notes || []);
+        }
+      } catch (e) {}
+
+      if (!loadedFromGas) {
+        try {
+          const [teamRows, noteRows] = await Promise.all([
+            fetchSheetTabViaGviz('揪團練功'),
+            fetchSheetTabViaGviz('歷屆筆記')
+          ]);
+          const parsedTeams = parseCampRowsClientSide(teamRows);
+          const parsedNotes = parseNoteRowsClientSide(noteRows);
+          applyFetchedCampPayload(parsedTeams, parsedNotes);
+        } catch (e) {}
+      }
+
+      state.campLoading = false;
+      if (state.selectedIslandId === 'camp') openIslandDrawer('camp');
+    }
+
+    function inferGradeFromId(studentId, fallbackGrade = '') {
+      if (fallbackGrade && fallbackGrade !== '在校生') return fallbackGrade;
+      const m = String(studentId || '').trim().match(/^(\d{3})/);
+      return m ? `${m[1]}級` : (fallbackGrade || '在校生');
+    }
+
+    function applyFetchedCampPayload(rawTeams, rawNotes) {
+      if (Array.isArray(rawTeams)) {
+        const mergedTeams = [];
+        rawTeams.forEach(t => {
+          const resolvedLeaderId = String(t.leaderId || '').trim().toUpperCase();
+          const matchedLeader = resolvedLeaderId ? findStudentById(resolvedLeaderId) : null;
+          const resolvedLeaderName = (matchedLeader && matchedLeader.name) || t.leader || '同學';
+          const resolvedGrade = inferGradeFromId(resolvedLeaderId, (matchedLeader && matchedLeader.grade) || t.grade);
+          const membersList = Array.isArray(t.members) ? t.members.map(m => {
+            const mSid = String(m.studentId || '').trim().toUpperCase();
+            const mInfo = mSid ? findStudentById(mSid) : null;
+            return Object.assign({}, m, {
+              studentId: mSid,
+              name: (mInfo && mInfo.name) || m.name || '同學',
+              grade: inferGradeFromId(mSid, (mInfo && mInfo.grade) || m.grade)
+            });
+          }) : [];
+          const joinedByMe = !!(state.studentFullId && membersList.some(m => String(m.studentId || '').toUpperCase() === state.studentFullId.toUpperCase()));
+          mergedTeams.push(Object.assign({}, t, {
+            leaderId: resolvedLeaderId,
+            leader: resolvedLeaderName,
+            grade: resolvedGrade,
+            members: membersList,
+            joined: joinedByMe
+          }));
+        });
+        PRACTICE_TEAMS.splice(0, PRACTICE_TEAMS.length, ...mergedTeams);
+      }
+      if (Array.isArray(rawNotes)) {
+        STUDY_NOTES_LIBRARY.splice(0, STUDY_NOTES_LIBRARY.length, ...rawNotes);
+      }
+    }
+
+    function fetchSheetTabViaGviz(sheetName) {
+      return new Promise((resolve) => {
+        const cbName = '__gvizCb_' + Math.random().toString(36).slice(2);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); resolve([]); }, 6000);
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cbName] = function (resp) {
+          cleanup();
+          const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+          resolve(rows.map(r => (r.c || []).map(c => (c && c.v !== null && c.v !== undefined) ? String(c.f || c.v).trim() : '')));
+        };
+        const sheetId = '1_fpRDsoZsrCRSIo-Vou9EzJF6Kn9SlmmpfPoXK1vNkI';
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+        script.onerror = () => { cleanup(); resolve([]); };
+        document.head.appendChild(script);
+      });
+    }
+
+    function parseCampRowsClientSide(rows) {
+      const teamsMap = {};
+      const teamsOrder = [];
+      (rows || []).forEach((r, idx) => {
+        const col0 = String(r[0] || '').trim();
+        const actionLabel = String(r[1] || '').trim();
+        if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
+        const studentId = String(r[3] || '').trim().toUpperCase();
+        const matched = studentId ? findStudentById(studentId) : null;
+        const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
+        const name = (matched && matched.name) || String(r[4] || '').trim() || '同學';
+        const cert = String(r[5] || '').trim();
+        const examDate = String(r[6] || '').trim();
+        const location = String(r[7] || '').trim();
+        if (!cert) return;
+        const key = `${cert}||${examDate}||${location}`;
+        if (actionLabel.includes('刪除')) {
+          delete teamsMap[key];
+          const pos = teamsOrder.indexOf(key);
+          if (pos !== -1) teamsOrder.splice(pos, 1);
+        } else if (actionLabel.includes('加入')) {
+          if (!teamsMap[key]) {
+            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5, members: [] };
+            teamsOrder.push(key);
+          }
+          if (!teamsMap[key].members.some(m => (studentId && m.studentId === studentId) || m.name === name)) {
+            teamsMap[key].members.push({ name, studentId, grade, role: '成員', note: '+1 一起衝刺考照！' });
+          }
+        } else {
+          if (!teamsMap[key]) {
+            teamsMap[key] = {
+              id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5,
+              members: [{ name, studentId, grade, role: '團長', note: '歡迎一起組隊練功！' }]
+            };
+            teamsOrder.push(key);
+          } else {
+            teamsMap[key].cert = cert;
+            teamsMap[key].examDate = examDate;
+            teamsMap[key].location = location;
+          }
+        }
+      });
+      return teamsOrder.map(k => teamsMap[k]).filter(Boolean).reverse();
+    }
+
+    function parseNoteRowsClientSide(rows) {
+      const notesList = [];
+      (rows || []).forEach((r, idx) => {
+        const col0 = String(r[0] || '').trim();
+        const actionLabel = String(r[1] || '').trim();
+        if (col0 === '登記時間' || actionLabel === '類型' || actionLabel === '操作類型') return;
+        const studentId = String(r[3] || '').trim().toUpperCase();
+        const matched = studentId ? findStudentById(studentId) : null;
+        const grade = inferGradeFromId(studentId, (matched && matched.grade) || String(r[2] || '').trim());
+        const author = (matched && matched.name) || String(r[4] || '').trim() || '同學';
+        const cert = String(r[5] || '').trim();
+        const summary = String(r[6] || '').trim();
+        const appOrSite = String(r[7] || '').trim() || '系上共學講義';
+        if (!cert || !summary) return;
+        if (actionLabel.includes('刪除')) {
+          for (let i = notesList.length - 1; i >= 0; i--) {
+            if (notesList[i].studentId === studentId && notesList[i].cert === cert && notesList[i].summary === summary) {
+              notesList.splice(i, 1);
+              break;
+            }
+          }
+        } else {
+          notesList.push({
+            id: `gviz_nt_${idx}_${studentId}`,
+            cert,
+            author,
+            studentId,
+            cohort: grade,
+            appOrSite,
+            summary
+          });
+        }
+      });
+      return notesList.reverse();
+    }
+
+    const SHEET_STUDENTS = [];
+    let liveSheetStudents = null;
+    let liveCertHeaders = [];
+    let mentorLoadStatus = 'loading';
+
+    function normalizeCertTitle(t) {
+      let s = String(t || '').replace(/[\s\(\)（）・\-_]/g, '').toLowerCase();
+      if (s === '金融市場與職業道德' || s === '金融市場常識與職業道德') return '金融市場常識與職業道德';
+      if (s === '信託業業務人員' || s === '信託業務人員') return '信託業務人員';
+      if (s === '銀行內部控制與內部稽核' || s === '銀行內控與內稽') return '銀行內控與內稽';
+      return s;
+    }
+
+    async function fetchLiveSheetMentors() {
+      mentorLoadStatus = 'loading';
+      try {
+        const res = await fetch(`${DEFAULT_APPS_SCRIPT_URL}?action=getPassedMentors&t=${Date.now()}`);
+        const data = await res.json();
+        const rawList = Array.isArray(data)
+          ? data
+          : (data && Array.isArray(data.students) ? data.students : null);
+
+        if (rawList) {
+          const headersSet = new Set(Array.isArray(data?.certHeaders) ? data.certHeaders : []);
+          liveSheetStudents = rawList
+            .map(st => {
+              const certs = Array.isArray(st.certs) ? st.certs : [];
+              certs.forEach(c => { if (c && c.name) headersSet.add(String(c.name).trim()); });
+              return {
+                grade: String(st.grade || '').trim(),
+                studentId: String(st.studentId || st.id || '').trim(),
+                name: String(st.name || '').trim(),
+                certs: certs
+              };
+            })
+            .filter(st => st.name && st.certs.length > 0);
+          liveCertHeaders = Array.from(headersSet);
+          mentorLoadStatus = 'loaded';
+          if (state.studentFullId && !state.studentProfile) {
+            state.studentProfile = findStudentById(state.studentFullId);
+            updateHudRoleBadge();
+          }
+          fetchLiveCampData(true);
+          if (state.selectedIslandId === 'camp' || state.selectedIslandId === 'peaks') {
+            openIslandDrawer(state.selectedIslandId);
+          }
+        } else {
+          mentorLoadStatus = 'error';
+        }
+      } catch (e) {
+        mentorLoadStatus = 'error';
+        if (state.selectedIslandId === 'camp' || state.selectedIslandId === 'peaks') {
+          openIslandDrawer(state.selectedIslandId);
+        }
+      }
+    }
+
+    function getActiveStudentsList() {
+      return Array.isArray(liveSheetStudents) ? liveSheetStudents : SHEET_STUDENTS;
+    }
+
+    function getAvailableCertOptions() {
+      const merged = CERT_LIST.map(c => ({ ...c }));
+      const existingNorms = new Set(merged.map(c => normalizeCertTitle(c.name)));
+      liveCertHeaders.forEach(h => {
+        const norm = normalizeCertTitle(h);
+        if (norm && !existingNorms.has(norm)) {
+          existingNorms.add(norm);
+          merged.push({ name: h, category: '試算表證照', tip: '參考試算表已考取學長姐經驗與歷屆筆記準備。' });
+        }
+      });
+      return merged;
+    }
+
+    const CERT_LIST = [
+      { name: '金融市場常識與職業道德', category: '共同', tip: '題庫型入門必備，考前刷完官方題庫即可高分通過。' },
+      { name: '信託業務人員', category: '銀行業務', tip: '熟記信託業法比例限制與課稅規定，搭配近 5 屆考古題。' },
+      { name: '銀行內控與內稽', category: '銀行業務', tip: '法規題占比高，適合與信託證照接續準備。' },
+      { name: '證券商業務人員', category: '證券期貨投信投顧', tip: '投資學公式與證券交易法規並重。' },
+      { name: '期貨商業務員', category: '證券期貨投信投顧', tip: '保證金計算、選擇權損益圖為必考核心。' },
+      { name: '人身保險業務員', category: '保險業務', tip: '保險法規觀念清晰，適合大一建立證照信心。' },
+      { name: 'TBSA商務企劃初階', category: '商務企劃', tip: '行銷企劃書架構與 STP/4P 工具應用。' },
+      { name: '永續發展基礎能力測驗', category: '永續與AI', tip: '涵蓋 ESG 法規、碳盤查與永續金融揭露趨勢。' },
+      { name: '生成式AI', category: '永續與AI', tip: '掌握 Prompt 工程、LLM 原理與產業應用倫理。' },
+      { name: '多益', category: '語言能力', tip: '設定 750+ 目標，累積商務情境閱讀與聽力。' }
+    ];
+
+    const ISLAND_CONFIGS = [
+      { id: 'portal', stage: '入學入口', name: '成為島員', subtitle: '佛光大學應用經濟學系招生資訊與入學指南', icon: '🌀', pos: { x: -5, y: 0, z: -24 }, radius: 4.5, restricted: false },
+      { id: 'village', stage: '第一站', name: '冒險新手村', subtitle: '學長姐交換、學習、活動與職場體驗分享', icon: '🏡', pos: { x: 16, y: 0, z: -13 }, radius: 5.8, restricted: false },
+      { id: 'camp', stage: '第二站', name: '揪團練功', subtitle: '證照準備讀書會、歷屆筆記資源、共學組隊資訊：一群人走得更遠。', icon: '⛺', pos: { x: 20, y: 0, z: 12 }, radius: 5.1, restricted: false },
+      { id: 'peaks', stage: '第三站', name: '百岳修煉島', subtitle: '最新登記通過名單與獨立版修煉島入口', icon: '🏔️', pos: { x: -3, y: 0, z: 24 }, radius: 6.7, restricted: false },
+      { id: 'workplace', stage: '第四站', name: '職場副本島', subtitle: '企業實習與職場體驗最新錄取榜', icon: '🏢', pos: { x: -20, y: 0, z: 1 }, radius: 6.1, restricted: true },
+      { id: 'fishing', stage: '蘭陽海灣秘境', name: '釣魚島', subtitle: '點擊直接進入【極境垂釣 3D】實景溪海模擬', icon: '🎣', pos: { x: 9.5, y: 0, z: 7.5 }, radius: 3.2, restricted: false, directUrl: 'fishing.html' },
+      { id: 'jungle', stage: '叢林試煉場', name: '叢林競技島', subtitle: '點擊直接前往叢林競技挑戰專頁', icon: '🐒', pos: { x: -3.5, y: 0, z: 2.5 }, radius: 3.4, restricted: false, directUrl: 'https://clkuo-23501.github.io/fgudae-island/monkey.html' }
+    ];
+
+    const ADMISSION_INFO_LINKS = [
+      {
+        title: '加入方式與簡章',
+        badge: '招生簡章與報名指南',
+        desc: '查看佛光大學應用經濟學系各入學管道（繁星、申請、分發、單招）加入方式與最新招生簡章。',
+        url: 'https://clkuo-23501.github.io/fgudae-island/admission.html',
+        btnText: '前往加入方式與簡章 ↗'
+      },
+      {
+        title: '系網（系所介紹）',
+        badge: '應用經濟學系官網',
+        desc: '深入了解本系課程架構、師資陣容、教學設備與學習特色。',
+        url: 'https://economy.fgu.edu.tw/',
+        btnText: '瀏覽系網（系所介紹） ↗'
+      }
+    ];
+
+    const ADMISSION_HIGHLIGHTS = [
+      { icon: '💰', title: '大一免繳學雜費，大二到大四每年加碼補助 2.5 萬', detail: '減輕求學經濟負擔，讓同學安心專注於專業學習與跨領域探索。' },
+      { icon: '🚀', title: '就業對接優勢：金融專業證照輔導、多元職場體驗、財經實務講座', detail: '結合證照衝刺班、企業實習見習與業界專家講座，畢業即具備強大職場競爭力。' }
+    ];
+
+    const VILLAGE_STORIES = [
+      { tag: '跨海遠征記', cohort: '112級', author: '林學姐', title: '韓國姐妹校交換一學期：把經濟學理論帶進首爾日常', highlight: '申請校內交換獎學金，修習國際貿易全英語課程。', equip: '跨文化溝通力' },
+      { tag: '技能樹養成', cohort: '111級', author: '陳學長', title: '從零開始寫資料分析專題：用實證數據看台灣青年就業', highlight: '老師手把手指導統計軟體與經濟模型實作。', equip: '數據實證力' },
+      { tag: '公會大冒險', cohort: '113級', author: '張學姐', title: '擔任經濟營隊總召的熱血暑假：帶高中生玩出經濟思維', highlight: '設計模擬市場交易桌遊，從活動企劃學會團隊領導。', equip: '專案統籌力' },
+      { tag: '前哨戰紀錄', cohort: '111級', author: '王學長', title: '大三暑期金控分行實習開箱：課本上的貨幣銀行學全派上用場', highlight: '提前體驗理財顧問與數位金融作業流程。', equip: '職場即戰力' }
+    ];
+
+    function fetchVillageStoriesFromSheet() {
+      if (!VILLAGE_SHEET_ID || VILLAGE_SHEET_ID.includes('貼上你的')) return;
+      const cbName = '__villageGviz_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); }, 6000);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cbName] = function (resp) {
+        cleanup();
+        const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+        const approvedStories = [];
+        rows.forEach(r => {
+          const c = r.c || [];
+          const getVal = (idx) => String((c[idx] && (c[idx].f || c[idx].v)) || '').trim();
+          const cohort = getVal(1) || '在校生';
+          const author = getVal(3) || '學長姐';
+          const tag = getVal(4) || '技能樹養成';
+          const title = getVal(5);
+          const highlight = getVal(6);
+          const equip = getVal(7) || '經濟實戰力';
+          const approved = getVal(8);
+
+          if (title && highlight && (approved === '是' || approved.toUpperCase() === 'Y' || approved === '1')) {
+            approvedStories.push({ tag, cohort, author, title, highlight, equip, fromSheet: true });
+          }
+        });
+
+        if (approvedStories.length > 0) {
+          for (let i = VILLAGE_STORIES.length - 1; i >= 0; i--) {
+            if (VILLAGE_STORIES[i].fromSheet) VILLAGE_STORIES.splice(i, 1);
+          }
+          VILLAGE_STORIES.unshift(...approvedStories.reverse());
+          if (state.selectedIslandId === 'village') {
+            openIslandDrawer('village');
+          }
+        }
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${VILLAGE_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(VILLAGE_SHEET_TAB)}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+      script.onerror = cleanup;
+      document.head.appendChild(script);
+    }
+
+    const STUDY_NOTES_LIBRARY = [];
+    const PRACTICE_TEAMS = [];
+
+    const INTERNSHIP_OFFERS = [
+      { name: '林宥廷', studentId: '111175108', cohort: '111級', field: '金融銀行', company: '國泰世華商業銀行', role: '個人金融實習生', period: '暑期實習' },
+      { name: '陳思妤', studentId: '111175114', cohort: '111級', field: '證券投信', company: '元大證券', role: '數位金融與投顧見習生', period: '學期實習' },
+      { name: '張凱翔', studentId: '112175109', cohort: '112級', field: '企業永續', company: '勤業眾信永續顧問團隊', role: 'ESG 碳盤查專案實習生', period: '暑期實習' },
+      { name: '黃雅婷', studentId: '112175118', cohort: '112級', field: '公部門與研究', company: '中華經濟研究院', role: '產業經濟研究助理', period: '學年實習' }
+    ];
+
+    /* =========================================================================
+       2. 應用程式狀態與工具函式
+       ========================================================================= */
+    const state = {
+      role: 'visitor',
+      hsProfile: null,
+      studentLast3: '',
+      studentFullId: '',
+      studentCustomName: '',
+      studentProfile: null,
+      selectedIslandId: null,
+      reduceMotion: false,
+      checkedSteps: { t1: true, t2: false, t3: false, t4: false },
+      villageFilter: '全部',
+      campSubTab: 'team',
+      selectedCert: CERT_LIST[0].name,
+      expandedTeamIds: {},
+      editingTeamId: null,
+      confirmDeleteTeamId: null,
+      editingNoteId: null,
+      confirmDeleteNoteId: null,
+      selectedExamDate: '',
+      calendarMonth: new Date(2026, 11, 1),
+      calendarOpen: false,
+      scriptConfigOpen: false,
+      lastSyncMessage: '',
+      campLoading: false,
+      peaksCohort: '全部',
+      offerFilter: '全部',
+      onlineBase: 11,
+      onlineActiveOffset: 1
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function formatDisplayName(fullName) {
+      if (!fullName) return '同學';
+      if (state.role === 'student') return fullName;
+      return fullName.charAt(0) + '○'.repeat(Math.max(1, fullName.length - 1));
+    }
+
+    function findStudentById(rawId) {
+      const clean = String(rawId || '').trim().toUpperCase();
+      if (!clean) return null;
+      const pool = Array.isArray(liveSheetStudents) && liveSheetStudents.length > 0 ? liveSheetStudents : SHEET_STUDENTS;
+      const matched = pool.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
+      if (matched) return matched;
+      const gradeMatch = clean.match(/^(\d{3})/);
+      if (gradeMatch) {
+        return { studentId: clean, grade: `${gradeMatch[1]}級`, name: '' };
+      }
+      return null;
+    }
+
+    function getCurrentStudentIdentity() {
+      const sid = String(state.studentFullId || '').trim().toUpperCase();
+      const matched = sid ? findStudentById(sid) : null;
+      const customName = String(state.studentCustomName || '').trim();
+      const name = (matched && matched.name) || customName || (state.studentProfile && state.studentProfile.name) || (sid ? `同學(${sid.slice(-3)})` : '在校生');
+      const grade = inferGradeFromId(sid, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
+      return { studentId: sid, name, grade };
+    }
+
+    function fillDemoStudentId(id) {
+      const input = document.getElementById('student-id-input');
+      if (input) {
+        input.value = id;
+        document.getElementById('student-id-error').classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       3. 即時線上人數計算（基底 11 人 + 當前活躍連線人數）
+       ========================================================================= */
+    function initOnlineCounter() {
+      const ONLINE_KEY = 'fgu_econ_online_peers_v1';
+      const tabId = 'tab_' + Math.random().toString(36).slice(2, 10);
+
+      function refreshOnlineCount() {
+        const now = Date.now();
+        let peers = {};
+        try {
+          peers = JSON.parse(localStorage.getItem(ONLINE_KEY) || '{}') || {};
+        } catch (e) {
+          peers = {};
+        }
+        peers[tabId] = now;
+        Object.keys(peers).forEach(k => {
+          if (now - peers[k] > 20000) delete peers[k];
+        });
+        try {
+          localStorage.setItem(ONLINE_KEY, JSON.stringify(peers));
+        } catch (e) {}
+
+        const activeCount = Math.max(1, Object.keys(peers).length);
+        state.onlineActiveOffset = activeCount;
+        const el = document.getElementById('online-count-num');
+        if (el) el.textContent = String(state.onlineBase + activeCount);
+      }
+
+      refreshOnlineCount();
+      setInterval(refreshOnlineCount, 6000);
+      window.addEventListener('storage', (e) => {
+        if (e.key === ONLINE_KEY) refreshOnlineCount();
+      });
+      window.addEventListener('beforeunload', () => {
+        try {
+          const peers = JSON.parse(localStorage.getItem(ONLINE_KEY) || '{}') || {};
+          delete peers[tabId];
+          localStorage.setItem(ONLINE_KEY, JSON.stringify(peers));
+        } catch (e) {}
+      });
+    }
+
+    /* =========================================================================
+       4. Three.js 3D 宜蘭山海、龜山島、藍鵲、五座大小錯落島嶼與環狀吊橋
+       ========================================================================= */
+    let scene, camera, renderer, controls;
+    let sunLight, ambientLight, waterMesh, waterBasePos, smokeParticles = [], clouds = [], magpies = [], bridges = [], students = [], shoreWaves = [], rainSystem;
+    let islandGroups = {}, clickableMeshes = [], windowMats = [], jumpingFish = null, swanBoat = null;
+    let cameraAnim = { active: false, targetPos: new THREE.Vector3(), targetLook: new THREE.Vector3() };
+    let visitorBoat = null;
+    let boatVoyage = {
+      active: false,
+      progress: 0,
+      duration: 9.5,
+      startPos: new THREE.Vector3(61, 0, -2),
+      endPos: new THREE.Vector3(23.2, 0, -13)
+    };
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 29, 44);
+    const DEFAULT_LOOK_AT = new THREE.Vector3(2, 1, 0);
+
+    function createSeededRandom(seed) {
+      return function () {
+        let t = (seed += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function makeRoundedHill(rx, h, rz, colorHex, hasSnow = false) {
+      const grp = new THREE.Group();
+      const geo = new THREE.SphereGeometry(1, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.56);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const domeFactor = Math.pow(Math.max(0, vy), 0.72);
+        const ridgeWave = 1 + 0.14 * Math.sin(vx * 3.1 + vz * 2.2) + 0.08 * Math.cos(vz * 4.0);
+        pos.setXYZ(i, vx * rx * ridgeWave, domeFactor * h, vz * rz * ridgeWave);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.88 }));
+      grp.add(mesh);
+
+      if (hasSnow) {
+        const snowGeo = new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.24);
+        snowGeo.scale(rx * 0.44, h * 0.34, rz * 0.44);
+        const snow = new THREE.Mesh(snowGeo, new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 }));
+        snow.position.y = h * 0.67;
+        grp.add(snow);
+      }
+      return grp;
+    }
+
+    function makeTree(variant, scale = 1) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11 * scale, 0.17 * scale, 0.9 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 })
+      );
+      trunk.position.y = 0.45 * scale;
+      tree.add(trunk);
+
+      if (variant === 'pine') {
+        const colors = [0x2d6a4f, 0x40916c, 0x52b788];
+        for (let t = 0; t < 3; t++) {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry((0.78 - t * 0.17) * scale, (1.05 - t * 0.15) * scale, 10),
+            new THREE.MeshStandardMaterial({ color: colors[t], roughness: 0.8 })
+          );
+          cone.position.y = (1.1 + t * 0.55) * scale;
+          tree.add(cone);
+        }
+      } else {
+        const leafColors = [0x4c956c, 0x6a994e, 0x80b918];
+        const offsets = [
+          [0, 1.35, 0, 0.72],
+          [-0.38, 1.12, 0.24, 0.52],
+          [0.36, 1.15, -0.22, 0.54]
+        ];
+        offsets.forEach(([ox, oy, oz, r], i) => {
+          const puff = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(r * scale, 1),
+            new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length], roughness: 0.82 })
+          );
+          puff.position.set(ox * scale, oy * scale, oz * scale);
+          tree.add(puff);
+        });
+      }
+      return tree;
+    }
+
+    function makeFormosanBlueMagpie() {
+      const bird = new THREE.Group();
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), blueMat);
+      body.scale.set(0.95, 0.85, 1.55);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), blackMat);
+      head.position.set(0, 0.14, 0.42);
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), redMat);
+      beak.rotation.x = Math.PI * 0.5;
+      beak.position.set(0, 0.12, 0.65);
+
+      const tailBlue = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 1.15), blueMat);
+      tailBlue.position.set(0, -0.02, -0.85);
+      tailBlue.rotation.x = -0.1;
+
+      const tailTip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.42), whiteMat);
+      tailTip.position.set(0, -0.06, -1.55);
+      tailTip.rotation.x = -0.1;
+
+      bird.add(body, head, beak, tailBlue, tailTip);
+
+      const lWing = new THREE.Group();
+      const lMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.04, 0.36), blueMat);
+      lMesh.position.x = -0.38;
+      const lTip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.32), whiteMat);
+      lTip.position.x = -0.78;
+      lWing.add(lMesh, lTip);
+
+      const rWing = new THREE.Group();
+      const rMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.04, 0.36), blueMat);
+      rMesh.position.x = 0.38;
+      const rTip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.32), whiteMat);
+      rTip.position.x = 0.78;
+      rWing.add(rMesh, rTip);
+
+      bird.add(lWing, rWing);
+      return { group: bird, lWing, rWing };
+    }
+
+    function makeStudentCharacter(shirtColor, isFemale, hairColor) {
+      const stu = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf6d3b8, roughness: 0.65 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.7 });
+      const bottomMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x334155 : 0x1e3a5f, roughness: 0.75 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.75 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.09, 0.34, 0);
+      const lLegMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.28, 8), skinMat);
+      lLegMesh.position.y = -0.14;
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.17), shoeMat);
+      lShoe.position.set(0, -0.3, 0.03);
+      leftLeg.add(lLegMesh, lShoe);
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.09, 0.34, 0);
+      const rLegMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.28, 8), skinMat);
+      rLegMesh.position.y = -0.14;
+      const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.17), shoeMat);
+      rShoe.position.set(0, -0.3, 0.03);
+      rightLeg.add(rLegMesh, rShoe);
+
+      const lowerBody = isFemale
+        ? new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.26, 12), bottomMat)
+        : new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.22, 12), bottomMat);
+      lowerBody.position.y = 0.42;
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.36, 12), shirtMat);
+      torso.position.y = 0.66;
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.22, 0.8, 0);
+      const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.14, 8), shirtMat);
+      lSleeve.position.y = -0.07;
+      const lHand = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.18, 8), skinMat);
+      lHand.position.y = -0.21;
+      leftArm.add(lSleeve, lHand);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.22, 0.8, 0);
+      const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.14, 8), shirtMat);
+      rSleeve.position.y = -0.07;
+      const rHand = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.18, 8), skinMat);
+      rHand.position.y = -0.21;
+      rightArm.add(rSleeve, rHand);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 1.04;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), skinMat);
+      headGroup.add(head);
+
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
+      const blushMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.7 });
+      const mouthMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), eyeMat);
+      eyeL.position.set(-0.075, 0.02, 0.2);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), eyeMat);
+      eyeR.position.set(0.075, 0.02, 0.2);
+
+      const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), blushMat);
+      cheekL.scale.set(1.2, 0.7, 0.4);
+      cheekL.position.set(-0.115, -0.025, 0.185);
+      const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), blushMat);
+      cheekR.scale.set(1.2, 0.7, 0.4);
+      cheekR.position.set(0.115, -0.025, 0.185);
+
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12, Math.PI), mouthMat);
+      smile.rotation.x = Math.PI;
+      smile.position.set(0, -0.045, 0.208);
+      headGroup.add(eyeL, eyeR, cheekL, cheekR, smile);
+
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.232, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        hairMat
+      );
+      hairCap.rotation.x = -0.22;
+      hairCap.position.set(0, 0.03, -0.02);
+      headGroup.add(hairCap);
+
+      if (isFemale) {
+        const backHair = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.21, 0.23, 0.34, 12, 1, false, Math.PI * 0.65, Math.PI * 0.7),
+          hairMat
+        );
+        backHair.position.set(0, -0.1, -0.04);
+
+        const sideLockL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.24, 8), hairMat);
+        sideLockL.position.set(-0.2, -0.07, 0.03);
+        const sideLockR = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.24, 8), hairMat);
+        sideLockR.position.set(0.2, -0.07, 0.03);
+
+        const femaleBangs = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.08), hairMat);
+        femaleBangs.position.set(0, 0.13, 0.18);
+
+        const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 10), hairMat);
+        ponytail.rotation.x = 0.45;
+        ponytail.position.set(0, 0.02, -0.25);
+        const ribbon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e })
+        );
+        ribbon.position.set(0, 0.1, -0.21);
+        headGroup.add(backHair, sideLockL, sideLockR, femaleBangs, ponytail, ribbon);
+      } else {
+        const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.1), hairMat);
+        bangs.position.set(0, 0.12, 0.18);
+        bangs.rotation.z = 0.08;
+        headGroup.add(bangs);
+      }
+
+      stu.add(leftLeg, rightLeg, lowerBody, torso, leftArm, rightArm, headGroup);
+      return { group: stu, leftLeg, rightLeg, leftArm, rightArm };
+    }
+
+    function makeVisitorBoat() {
+      const boat = new THREE.Group();
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.72 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+      const sailMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5, side: THREE.DoubleSide });
+
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.55, 0.75, 12), hullMat);
+      hull.scale.set(0.85, 1, 2.2);
+      hull.position.y = 0.15;
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.08, 8, 20), trimMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.scale.set(0.85, 2.2, 1);
+      rim.position.y = 0.52;
+
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.5, 8), trimMat);
+      mast.position.set(0, 1.45, 0.15);
+
+      const sail = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.9, 3), sailMat);
+      sail.position.set(0, 1.65, -0.15);
+      sail.rotation.y = Math.PI * 0.5;
+      sail.scale.set(0.3, 1, 1.1);
+
+      const flag = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.35, 0.65),
+        new THREE.MeshStandardMaterial({ color: 0x3d7a47 })
+      );
+      flag.position.set(0, 2.55, -0.15);
+
+      const adventurer = makeStudentCharacter(0x2b7a9b, false, 0x1e293b);
+      adventurer.group.scale.setScalar(0.88);
+      adventurer.group.position.set(0, 0.35, 0.55);
+
+      const wakeRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 1.55, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      wakeRing.rotation.x = -Math.PI / 2;
+      wakeRing.scale.set(0.85, 1.85, 1);
+      wakeRing.position.y = -0.12;
+
+      boat.add(hull, rim, mast, sail, flag, adventurer.group, wakeRing);
+      return boat;
+    }
+
+    function makePedalSwanBoat() {
+      const swanGroup = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42 });
+      const orangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
+      const canopyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55 });
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
+      const pedalMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), whiteMat);
+      body.scale.set(0.92, 0.55, 1.55);
+      body.position.y = 0.22;
+
+      const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), whiteMat);
+      wingL.scale.set(0.28, 0.55, 1.35);
+      wingL.position.set(-0.88, 0.48, -0.15);
+      wingL.rotation.z = 0.22;
+
+      const wingR = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), whiteMat);
+      wingR.scale.set(0.28, 0.55, 1.35);
+      wingR.position.set(0.88, 0.48, -0.15);
+      wingR.rotation.z = -0.22;
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 8), whiteMat);
+      tail.position.set(0, 0.55, -1.48);
+      tail.rotation.x = -Math.PI * 0.32;
+
+      const neckCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.45, 1.15),
+        new THREE.Vector3(0, 1.15, 1.48),
+        new THREE.Vector3(0, 1.85, 1.28),
+        new THREE.Vector3(0, 2.15, 1.52)
+      ]);
+      const neckGeo = new THREE.TubeGeometry(neckCurve, 14, 0.16, 10, false);
+      const neck = new THREE.Mesh(neckGeo, whiteMat);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), whiteMat);
+      head.position.set(0, 2.18, 1.56);
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 8), orangeMat);
+      beak.rotation.x = Math.PI * 0.55;
+      beak.position.set(0, 2.13, 1.84);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkMat);
+      eyeL.position.set(-0.18, 2.24, 1.68);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkMat);
+      eyeR.position.set(0.18, 2.24, 1.68);
+
+      const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.25, 1.25), seatMat);
+      cockpit.position.set(0, 0.38, -0.05);
+
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.32, 0.42), canopyMat);
+      bench.position.set(0, 0.62, -0.38);
+
+      for (const px of [-0.26, 0.26]) {
+        const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 6), pedalMat);
+        crank.rotation.z = Math.PI * 0.5;
+        crank.position.set(px, 0.52, 0.28);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.2), darkMat);
+        pad.position.set(px, 0.52, 0.35);
+        swanGroup.add(crank, pad);
+      }
+
+      for (const sx of [-0.52, 0.52]) {
+        for (const sz of [-0.55, 0.45]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 6), whiteMat);
+          post.position.set(sx, 1.05, sz);
+          swanGroup.add(post);
+        }
+      }
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.1, 1.28), canopyMat);
+      canopy.position.set(0, 1.65, -0.05);
+
+      const ripple = new THREE.Mesh(
+        new THREE.RingGeometry(1.28, 1.55, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      );
+      ripple.rotation.x = -Math.PI / 2;
+      ripple.scale.set(0.95, 1.45, 1);
+      ripple.position.y = -0.14;
+
+      swanGroup.add(body, wingL, wingR, tail, neck, head, beak, eyeL, eyeR, cockpit, bench, canopy, ripple);
+      swanGroup.scale.setScalar(0.82);
+      return swanGroup;
+    }
+
+    function showVillageWelcomeWithGiftCheck() {
+      const giftBanner = document.getElementById('hs-gift-banner');
+      if (giftBanner) {
+        giftBanner.classList.toggle('hidden', state.role !== 'highschool');
+      }
+      document.getElementById('village-welcome-modal')?.classList.remove('hidden');
+    }
+
+    function startVisitorBoatVoyage() {
+      if (state.reduceMotion || !visitorBoat || !camera) {
+        state.villageFilter = '全部';
+        focusOnIsland('village');
+        showVillageWelcomeWithGiftCheck();
+        return;
+      }
+      visitorBoat.visible = true;
+      visitorBoat.position.copy(boatVoyage.startPos);
+      boatVoyage.progress = 0;
+      boatVoyage.active = true;
+      cameraAnim.active = false;
+
+      const isPortrait = window.innerHeight > window.innerWidth;
+      camera.position.set(
+        boatVoyage.startPos.x - (isPortrait ? 34 : 26),
+        isPortrait ? 26 : 19,
+        boatVoyage.startPos.z + (isPortrait ? 28 : 20)
+      );
+      if (controls) {
+        controls.target.set(65, 2, -2);
+        controls.update();
+      }
+    }
+
+    window.closeVillageWelcomeModal = (openDrawer = false) => {
+      document.getElementById('village-welcome-modal')?.classList.add('hidden');
+      if (openDrawer) {
+        focusOnIsland('village');
+      }
+    };
+
+    window.enterVillageWithTag = (tag) => {
+      state.villageFilter = tag || '全部';
+      document.getElementById('village-welcome-modal')?.classList.add('hidden');
+      focusOnIsland('village');
+    };
+
+    function initThreeScene() {
+      const container = document.getElementById('canvas-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xbfe0f2, 0.0042);
+
+      camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 450);
+      camera.position.copy(DEFAULT_CAM_POS);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      if (THREE.OrbitControls) {
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enablePan = true;
+        controls.screenSpacePanning = false;
+        controls.target.copy(DEFAULT_LOOK_AT);
+        controls.minDistance = 8;
+        controls.maxDistance = 88;
+        controls.maxPolarAngle = Math.PI * 0.46;
+      }
+
+      ambientLight = new THREE.AmbientLight(0xfffdf7, 0.84);
+      scene.add(ambientLight);
+      sunLight = new THREE.DirectionalLight(0xfff4dc, 0.98);
+      sunLight.position.set(28, 48, 26);
+      scene.add(sunLight);
+
+      const waterGeo = new THREE.PlaneGeometry(340, 340, 56, 56);
+      waterGeo.rotateX(-Math.PI / 2);
+      waterBasePos = Float32Array.from(waterGeo.attributes.position.array);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x267496,
+        roughness: 0.32,
+        metalness: 0.12
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = -0.35;
+      scene.add(waterMesh);
+
+      const randMtn = createSeededRandom(202611);
+      const mtnLayers = [
+        { rad: 74, baseH: 20, rxBase: 19.5, rzBase: 17.5, color: 0x3b634b, count: 10 },
+        { rad: 61, baseH: 13.5, rxBase: 16.5, rzBase: 14.5, color: 0x4b7d58, count: 12 },
+        { rad: 50, baseH: 8.5, rxBase: 14.0, rzBase: 12.5, color: 0x629666, count: 14 }
+      ];
+      mtnLayers.forEach((ly, li) => {
+        for (let i = 0; i < ly.count; i++) {
+          const baseT = i / (ly.count - 1);
+          const jitterT = Math.min(1, Math.max(0, baseT + (randMtn() - 0.5) * 0.065));
+          const ang = Math.PI * 0.54 + jitterT * Math.PI * 0.92;
+          const radJitter = ly.rad + (randMtn() - 0.5) * 6.5;
+          const ridgeRipple = 0.68 + 0.48 * Math.abs(Math.sin(i * 2.15 + li * 1.4)) + randMtn() * 0.36;
+          const h = ly.baseH * ridgeRipple;
+          const rx = ly.rxBase * (0.85 + randMtn() * 0.42);
+          const rz = ly.rzBase * (0.85 + randMtn() * 0.42);
+
+          const hill = makeRoundedHill(rx, h, rz, ly.color, li === 0 && h > 23.5);
+          hill.position.set(Math.cos(ang) * radJitter + 12, -1.6, Math.sin(ang) * radJitter);
+          hill.rotation.y = randMtn() * Math.PI * 2;
+          scene.add(hill);
+        }
+      });
+
+      const guishan = new THREE.Group();
+      const shell = makeRoundedHill(7.8, 7.6, 12.2, 0x3d7349, false);
+      const head = makeRoundedHill(4.6, 5.2, 5.2, 0x4b8556, false);
+      head.position.set(0, 0, 11.4);
+      const tail = makeRoundedHill(3.0, 2.4, 5.8, 0x538c5e, false);
+      tail.position.set(0, 0, -13.0);
+      guishan.add(shell, head, tail);
+      guishan.position.set(70, -1.3, 0);
+      scene.add(guishan);
+
+      const gsWave1 = new THREE.Mesh(
+        new THREE.RingGeometry(11.8, 13.0, 32),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, side: THREE.DoubleSide })
+      );
+      gsWave1.rotation.x = -Math.PI / 2;
+      gsWave1.scale.set(0.68, 1.28, 1);
+      gsWave1.position.set(70, -0.18, 0);
+      scene.add(gsWave1);
+      shoreWaves.push({ mesh: gsWave1, baseScaleX: 0.68, baseScaleY: 1.28, phase: 0.7, isOuter: false });
+
+      for (let i = 0; i < 6; i++) {
+        const sp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65 + i * 0.14, 10, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 })
+        );
+        smokeParticles.push({ mesh: sp, offset: i / 6 });
+        scene.add(sp);
+      }
+
+      for (let c = 0; c < 6; c++) {
+        const cg = new THREE.Group();
+        for (let b = 0; b < 3; b++) {
+          const puff = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(1.6 + (b % 2) * 0.5, 1),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })
+          );
+          puff.position.set((b - 1) * 1.4, (b % 2) * 0.3, 0);
+          cg.add(puff);
+        }
+        cg.position.set(-40 + c * 18, 22 + (c % 3) * 3, -24 + (c % 2) * 32);
+        clouds.push(cg);
+        scene.add(cg);
+      }
+
+      for (let m = 0; m < 4; m++) {
+        const magpieObj = makeFormosanBlueMagpie();
+        magpies.push({ ...magpieObj, r: 17 + m * 5, y: 12 + m * 1.6, speed: 0.32 + m * 0.04, phase: m * 1.6 });
+        scene.add(magpieObj.group);
+      }
+
+      const shirtPalette = [0xe06d53, 0x3b82f6, 0xeab308, 0x10b981, 0x8b5cf6];
+      const hairPalette = [0x1e293b, 0x4a2c18, 0x2c1e16, 0x5c3a21];
+      const treePlacements = [
+        [[-2.5, -1.6, 'pine', 0.85], [2.4, -1.4, 'broad', 0.8], [-2.1, 2.0, 'broad', 0.75], [2.2, 1.9, 'pine', 0.8]],
+        [[-3.3, -2.1, 'broad', 1.0], [3.2, -2.3, 'pine', 1.05], [-3.5, 1.8, 'pine', 0.95], [3.1, 2.2, 'broad', 1.0], [0.2, -3.6, 'broad', 0.9]],
+        [[-2.9, -2.0, 'pine', 0.95], [2.8, -1.9, 'pine', 0.9], [-2.7, 2.1, 'broad', 0.85], [2.7, 2.0, 'pine', 0.95]],
+        [[-3.9, -2.4, 'pine', 1.1], [3.8, -2.2, 'pine', 1.15], [-3.7, 2.5, 'broad', 1.05], [3.6, 2.6, 'pine', 1.0], [-1.2, -4.2, 'pine', 0.95], [1.4, 4.1, 'broad', 0.9]],
+        [[-3.5, -2.2, 'broad', 1.0], [3.4, -2.4, 'broad', 0.95], [-3.3, 2.4, 'pine', 0.95], [3.5, 2.1, 'broad', 1.05], [-0.4, -4.0, 'pine', 0.9]],
+        [[-2.2, -1.5, 'broad', 0.85], [-1.9, 1.7, 'pine', 0.8]],
+        [[-2.3, -1.6, 'broad', 1.15], [2.2, -1.5, 'broad', 1.1], [-2.0, 1.8, 'pine', 1.0], [2.1, 1.7, 'broad', 1.05], [0, -2.3, 'broad', 1.2]]
+      ];
+
+      ISLAND_CONFIGS.forEach((cfg, idx) => {
+        const root = new THREE.Group();
+        root.position.set(cfg.pos.x, 0, cfg.pos.z);
+
+        const seabedBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.radius * 0.96, cfg.radius * 1.22, 3.6, 22),
+          new THREE.MeshStandardMaterial({ color: 0x6b4c38, roughness: 0.95 })
+        );
+        seabedBase.position.y = -2.4;
+        seabedBase.userData.islandId = cfg.id;
+
+        const rock = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.radius * 1.04, cfg.radius * 0.96, 1.35, 22),
+          new THREE.MeshStandardMaterial({ color: 0xa67c5b, roughness: 0.86 })
+        );
+        rock.position.y = -0.32;
+        rock.userData.islandId = cfg.id;
+
+        const beach = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.radius * 1.07, cfg.radius * 1.05, 0.24, 22),
+          new THREE.MeshStandardMaterial({ color: 0xe6d5b8, roughness: 0.85 })
+        );
+        beach.position.y = 0.24;
+        beach.userData.islandId = cfg.id;
+
+        const grass = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.radius * 1.01, cfg.radius * 1.03, 0.46, 22),
+          new THREE.MeshStandardMaterial({ color: 0x5a9e4b, roughness: 0.8 })
+        );
+        grass.position.y = 0.48;
+        grass.userData.islandId = cfg.id;
+
+        root.add(seabedBase, rock, beach, grass);
+        clickableMeshes.push(seabedBase, rock, beach, grass);
+
+        const innerWave = new THREE.Mesh(
+          new THREE.RingGeometry(cfg.radius * 1.04, cfg.radius * 1.18, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+        );
+        innerWave.rotation.x = -Math.PI / 2;
+        innerWave.position.y = -0.14;
+        scene.add(innerWave);
+        shoreWaves.push({ mesh: innerWave, baseScaleX: 1, baseScaleY: 1, phase: idx * 1.1, isOuter: false });
+
+        const outerWave = new THREE.Mesh(
+          new THREE.RingGeometry(cfg.radius * 1.18, cfg.radius * 1.32, 32),
+          new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+        );
+        outerWave.rotation.x = -Math.PI / 2;
+        outerWave.position.y = -0.18;
+        scene.add(outerWave);
+        shoreWaves.push({ mesh: outerWave, baseScaleX: 1, baseScaleY: 1, phase: idx * 1.1 + 1.5, isOuter: true });
+
+        (treePlacements[idx] || []).forEach(([tx, tz, variant, sc]) => {
+          const tree = makeTree(variant, sc);
+          tree.position.set(tx, 0.68, tz);
+          root.add(tree);
+
+          const shrub = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.32 * sc, 1),
+            new THREE.MeshStandardMaterial({ color: 0x6a994e, roughness: 0.85 })
+          );
+          shrub.position.set(tx + 0.45 * sc, 0.82, tz + 0.35 * sc);
+          root.add(shrub);
+        });
+
+        if (cfg.id === 'portal') {
+          const arch = new THREE.Mesh(
+            new THREE.TorusGeometry(1.75, 0.3, 10, 22, Math.PI),
+            new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.8 })
+          );
+          arch.position.set(0, 1.4, -0.5);
+          const runeRing = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.08, 8, 24),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 })
+          );
+          runeRing.position.set(0, 1.75, -0.5);
+          const baseStep = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.1, 2.35, 0.32, 16),
+            new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+          );
+          baseStep.position.set(0, 0.8, -0.5);
+          root.add(arch, runeRing, baseStep);
+        } else if (cfg.id === 'village') {
+          const house = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.75, 2.2), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+          house.position.set(-0.6, 1.55, -0.4);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.15, 1.25, 4), new THREE.MeshStandardMaterial({ color: 0xc2410c }));
+          roof.position.set(-0.6, 3.0, -0.4);
+          roof.rotation.y = Math.PI * 0.25;
+          const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.85, 0.36), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          chimney.position.set(0.25, 3.15, -0.65);
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, 0.12), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          door.position.set(-0.6, 1.15, 0.72);
+          const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.2 });
+          windowMats.push(winMat);
+          const win1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.12), winMat);
+          win1.position.set(-1.35, 1.65, 0.72);
+          const win2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.12), winMat);
+          win2.position.set(0.15, 1.65, 0.72);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.7), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+          pole.position.set(1.65, 2.0, 0.5);
+          const flag = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.58, 0.06), new THREE.MeshStandardMaterial({ color: 0x2b7a9b }));
+          flag.position.set(2.12, 3.0, 0.5);
+          root.add(house, roof, chimney, door, win1, win2, pole, flag);
+        } else if (cfg.id === 'camp') {
+          const tentConfigs = [
+            { x: -1.1, z: -0.95, r: 1.5, h: 1.85, rot: Math.PI * 0.25, color: 0xd97742 },
+            { x: 1.35, z: -1.15, r: 1.25, h: 1.55, rot: Math.PI * 0.12, color: 0x2b7a9b },
+            { x: -1.45, z: 1.15, r: 1.2, h: 1.5, rot: Math.PI * 0.38, color: 0xeab308 }
+          ];
+          tentConfigs.forEach(tc => {
+            const tent = new THREE.Mesh(
+              new THREE.ConeGeometry(tc.r, tc.h, 4),
+              new THREE.MeshStandardMaterial({ color: tc.color, roughness: 0.8 })
+            );
+            tent.position.set(tc.x, 0.68 + tc.h * 0.5, tc.z);
+            tent.rotation.y = tc.rot;
+
+            const tentFlap = new THREE.Mesh(
+              new THREE.ConeGeometry(tc.r * 0.34, tc.h * 0.68, 3),
+              new THREE.MeshStandardMaterial({ color: 0x334155 })
+            );
+            tentFlap.position.set(tc.x + Math.sin(tc.rot) * tc.r * 0.42, 0.68 + tc.h * 0.34, tc.z + Math.cos(tc.rot) * tc.r * 0.42);
+            tentFlap.rotation.y = tc.rot;
+            root.add(tent, tentFlap);
+          });
+
+          for (let lg = 0; lg < 3; lg++) {
+            const log = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+            log.position.set(1.15, 0.8, 1.05);
+            log.rotation.set(Math.PI * 0.45, lg * (Math.PI / 3), 0);
+            root.add(log);
+          }
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45 }));
+          flame.position.set(1.15, 1.25, 1.05);
+          root.add(flame);
+        } else if (cfg.id === 'peaks') {
+          const peakMain = makeRoundedHill(2.7, 4.4, 2.5, 0x577590, true);
+          peakMain.position.set(-0.6, 0.65, -0.3);
+          const peakSub = makeRoundedHill(1.9, 2.9, 1.8, 0x6c8ba3, true);
+          peakSub.position.set(1.55, 0.65, 0.7);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+          pole.position.set(-0.6, 5.2, -0.3);
+          const flag = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.45, 0.05), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+          flag.position.set(-0.2, 5.65, -0.3);
+          root.add(peakMain, peakSub, pole, flag);
+        } else if (cfg.id === 'workplace') {
+          const bldg = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.8, 2.3), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+          bldg.position.set(0, 2.55, -0.3);
+          const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 2.5), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          roofTrim.position.set(0, 4.5, -0.3);
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.15, 0.14), new THREE.MeshStandardMaterial({ color: 0xbae6fd }));
+          door.position.set(0, 1.25, 0.88);
+          const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.6), new THREE.MeshStandardMaterial({ color: 0x2b7a9b }));
+          canopy.position.set(0, 1.9, 1.05);
+          root.add(bldg, roofTrim, door, canopy);
+          for (let wy = 0; wy < 2; wy++) {
+            for (let wx = -1; wx <= 1; wx++) {
+              const wm = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.25 });
+              windowMats.push(wm);
+              const win = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.12), wm);
+              win.position.set(wx * 0.72, 2.55 + wy * 0.9, 0.88);
+              root.add(win);
+            }
+          }
+        } else if (cfg.id === 'fishing') {
+          const pier = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 0.16, 1.05),
+            new THREE.MeshStandardMaterial({ color: 0x9c6b43, roughness: 0.85 })
+          );
+          pier.position.set(-3.1, 0.52, -0.3);
+          pier.userData.islandId = cfg.id;
+          clickableMeshes.push(pier);
+
+          for (let px of [-2.4, -3.8]) {
+            for (let pz of [-0.7, 0.1]) {
+              const post = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8),
+                new THREE.MeshStandardMaterial({ color: 0x5c3a21 })
+              );
+              post.position.set(px, 0.15, pz);
+              root.add(post);
+            }
+          }
+
+          const umbrellaPole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+          );
+          umbrellaPole.position.set(-1.7, 1.7, 0.6);
+          const umbrellaTop = new THREE.Mesh(
+            new THREE.ConeGeometry(1.2, 0.6, 10),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.7 })
+          );
+          umbrellaTop.position.set(-1.7, 2.75, 0.6);
+
+          const bucket = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.26, 0.2, 0.34, 10),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+          );
+          bucket.position.set(-3.6, 0.78, 0.05);
+
+          const fisher = makeStudentCharacter(0xf59e0b, false, 0x1e293b);
+          fisher.group.position.set(-3.95, 0.6, -0.3);
+          fisher.group.rotation.y = -Math.PI * 0.5;
+
+          const islandPal1 = makeStudentCharacter(0x10b981, true, 0x4a2c18);
+          islandPal1.group.position.set(-1.1, 0.72, 1.35);
+          islandPal1.group.rotation.y = -Math.PI * 0.35;
+
+          const islandPal2 = makeStudentCharacter(0x3b82f6, false, 0x1e293b);
+          islandPal2.group.position.set(0.85, 0.72, -1.15);
+          islandPal2.group.rotation.y = -Math.PI * 0.75;
+
+          const rod = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.04, 2.4, 6),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          rod.position.set(-4.95, 1.5, -0.3);
+          rod.rotation.z = Math.PI * 0.34;
+
+          const bobber = new THREE.Mesh(
+            new THREE.SphereGeometry(0.13, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.3 })
+          );
+          bobber.position.set(-5.95, -0.15, -0.3);
+
+          jumpingFish = new THREE.Mesh(
+            new THREE.ConeGeometry(0.16, 0.6, 8),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.35, roughness: 0.3 })
+          );
+          jumpingFish.rotation.z = Math.PI * 0.5;
+          jumpingFish.position.set(-5.4, -0.4, -1.1);
+
+          swanBoat = makePedalSwanBoat();
+          swanBoat.position.set(-3.2, -0.18, 3.25);
+          swanBoat.rotation.y = -Math.PI * 0.72;
+          swanBoat.traverse(obj => {
+            if (obj.isMesh) {
+              obj.userData.islandId = cfg.id;
+              clickableMeshes.push(obj);
+            }
+          });
+
+          root.add(pier, umbrellaPole, umbrellaTop, bucket, fisher.group, islandPal1.group, islandPal2.group, rod, bobber, jumpingFish, swanBoat);
+        } else if (cfg.id === 'jungle') {
+          const arenaRing = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.75, 1.9, 0.25, 18),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
+          );
+          arenaRing.position.set(0, 0.78, 0.2);
+
+          const arenaInner = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.45, 1.45, 0.28, 18),
+            new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 })
+          );
+          arenaInner.position.set(0, 0.79, 0.2);
+
+          const poleMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+          const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.6, 8), poleMat);
+          postL.position.set(-1.1, 1.9, -0.7);
+          const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.6, 8), poleMat);
+          postR.position.set(1.1, 1.9, -0.7);
+          const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.5, 8), poleMat);
+          crossBar.rotation.z = Math.PI * 0.5;
+          crossBar.position.set(0, 3.05, -0.7);
+
+          const banner = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 0.45, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0xef4444 })
+          );
+          banner.position.set(0, 2.75, -0.7);
+
+          const monkeyMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.75 });
+          const faceMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 });
+          [[-0.65, 0.35, 0.4], [0.75, 0.45, -0.4]].forEach(([mx, mz, rotY]) => {
+            const mGroup = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), monkeyMat);
+            body.position.y = 0.35;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), monkeyMat);
+            head.position.y = 0.72;
+            const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), faceMat);
+            muzzle.position.set(0, 0.68, 0.14);
+            const earL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), faceMat);
+            earL.position.set(-0.21, 0.74, 0);
+            const earR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), faceMat);
+            earR.position.set(0.21, 0.74, 0);
+            mGroup.add(body, head, muzzle, earL, earR);
+            mGroup.position.set(mx, 0.9, mz);
+            mGroup.rotation.y = rotY;
+            root.add(mGroup);
+          });
+
+          root.add(arenaRing, arenaInner, postL, postR, crossBar, banner);
+        }
+
+        if (!cfg.directUrl) {
+          const stuCount = cfg.radius >= 5.8 ? 4 : 3;
+          for (let s = 0; s < stuCount; s++) {
+            const isFemale = (idx + s) % 2 === 1;
+            const charParts = makeStudentCharacter(
+              shirtPalette[(idx + s) % shirtPalette.length],
+              isFemale,
+              hairPalette[(idx + s) % hairPalette.length]
+            );
+            const ang = (s / stuCount) * Math.PI * 2;
+            charParts.group.position.set(Math.cos(ang) * cfg.radius * 0.48, 0.7, Math.sin(ang) * cfg.radius * 0.48);
+            root.add(charParts.group);
+            students.push({
+              mesh: charParts.group,
+              leftLeg: charParts.leftLeg,
+              rightLeg: charParts.rightLeg,
+              leftArm: charParts.leftArm,
+              rightArm: charParts.rightArm,
+              islandIdx: idx,
+              angle: ang,
+              speed: 0.16 + s * 0.035,
+              onBridge: false,
+              bridgeIdx: idx,
+              progress: 0
+            });
+          }
+        }
+
+        scene.add(root);
+        islandGroups[cfg.id] = { group: root, phase: idx * 1.25, cfg };
+      });
+
+      const ringIslands = ISLAND_CONFIGS.filter(c => !c.directUrl);
+      for (let i = 0; i < ringIslands.length; i++) {
+        const nextIdx = (i + 1) % ringIslands.length;
+        const fromIdx = ISLAND_CONFIGS.findIndex(c => c.id === ringIslands[i].id);
+        const toIdx = ISLAND_CONFIGS.findIndex(c => c.id === ringIslands[nextIdx].id);
+        const plankCount = 12;
+        const planks = [];
+        for (let p = 0; p < plankCount; p++) {
+          const pk = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.42), new THREE.MeshStandardMaterial({ color: 0x9c6b43 }));
+          scene.add(pk);
+          planks.push(pk);
+        }
+        const ropeMat = new THREE.LineBasicMaterial({ color: 0x5c3a21 });
+        const ropeL = new THREE.Line(new THREE.BufferGeometry(), ropeMat);
+        const ropeR = new THREE.Line(new THREE.BufferGeometry(), ropeMat);
+        scene.add(ropeL, ropeR);
+        bridges.push({ from: fromIdx, to: toIdx, planks, ropeL, ropeR });
+      }
+
+      const rainCount = 450;
+      const rainPos = new Float32Array(rainCount * 3);
+      for (let i = 0; i < rainCount; i++) {
+        rainPos[i * 3] = (Math.random() - 0.5) * 90;
+        rainPos[i * 3 + 1] = Math.random() * 36;
+        rainPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+      }
+      const rainGeo = new THREE.BufferGeometry();
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+      rainSystem = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.25, transparent: true, opacity: 0.6 }));
+      rainSystem.visible = false;
+      scene.add(rainSystem);
+
+      visitorBoat = makeVisitorBoat();
+      visitorBoat.visible = false;
+      scene.add(visitorBoat);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downX = 0, downY = 0;
+      renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
+      renderer.domElement.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.islandId) {
+          focusOnIsland(hits[0].object.userData.islandId);
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        camera.aspect = Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight);
+        camera.updateProjectionMatrix();
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+      });
+    }
+
+    function updateProjectedLabelsPosition() {
+      if (!camera) return;
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      ISLAND_CONFIGS.forEach(cfg => {
+        const el = document.getElementById(`label-${cfg.id}`);
+        const obj = islandGroups[cfg.id];
+        if (!el || !obj) return;
+        const worldPos = new THREE.Vector3(cfg.pos.x, obj.group.position.y + 4.8, cfg.pos.z);
+        worldPos.project(camera);
+        if (worldPos.z > 1) {
+          el.style.display = 'none';
+        } else {
+          el.style.display = 'block';
+          el.style.left = `${(worldPos.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-worldPos.y * 0.5 + 0.5) * h}px`;
+        }
+      });
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!renderer || !scene || !camera) return;
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.001;
+
+      if (!state.reduceMotion) {
+        if (waterMesh && waterBasePos) {
+          const arr = waterMesh.geometry.attributes.position.array;
+          for (let i = 0; i < arr.length; i += 3) {
+            arr[i + 1] = Math.sin(waterBasePos[i] * 0.1 + t * 1.2) * 0.14 + Math.cos(waterBasePos[i + 2] * 0.1 + t) * 0.14;
+          }
+          waterMesh.geometry.attributes.position.needsUpdate = true;
+        }
+
+        Object.values(islandGroups).forEach((obj) => {
+          obj.group.position.y = Math.sin(t * 0.8 + obj.phase) * 0.16;
+        });
+
+        if (jumpingFish) {
+          const jumpPhase = (t * 0.85) % (Math.PI * 2);
+          const arcY = Math.sin(jumpPhase) * 1.15 - 0.35;
+          jumpingFish.position.y = arcY;
+          jumpingFish.visible = arcY > -0.32;
+          jumpingFish.rotation.z = Math.cos(jumpPhase) * 0.8 + Math.PI * 0.5;
+        }
+
+        if (swanBoat) {
+          swanBoat.position.y = -0.18 + Math.sin(t * 1.9 + 0.6) * 0.06;
+          swanBoat.rotation.z = Math.sin(t * 1.6) * 0.035;
+          swanBoat.rotation.x = Math.cos(t * 1.4) * 0.025;
+        }
+
+        shoreWaves.forEach((w, wi) => {
+          const waveCycle = Math.sin(t * 1.4 + w.phase);
+          const pulse = 1 + (w.isOuter ? 0.045 : 0.03) * waveCycle;
+          w.mesh.scale.set(w.baseScaleX * pulse, w.baseScaleY * pulse, 1);
+          w.mesh.material.opacity = (w.isOuter ? 0.42 : 0.65) + 0.18 * Math.cos(t * 1.4 + w.phase);
+          if (wi > 0) {
+            const cfgIdx = Math.floor((wi - 1) / 2);
+            const cfg = ISLAND_CONFIGS[cfgIdx];
+            if (cfg) {
+              w.mesh.position.x = cfg.pos.x;
+              w.mesh.position.z = cfg.pos.z;
+            }
+          }
+        });
+
+        smokeParticles.forEach((p) => {
+          const cycle = (t * 0.16 + p.offset) % 1;
+          p.mesh.position.set(70 + cycle * 2.5, 8.2 + cycle * 9, -1.5 + Math.sin(t + p.offset * 5) * 0.8);
+          p.mesh.material.opacity = (1 - cycle) * 0.45;
+        });
+
+        clouds.forEach((c) => {
+          c.position.x += dt * 0.8;
+          if (c.position.x > 65) c.position.x = -65;
+        });
+
+        magpies.forEach((m) => {
+          const ang = t * m.speed + m.phase;
+          m.group.position.set(Math.cos(ang) * m.r, m.y + Math.sin(t * 1.5 + m.phase) * 0.6, Math.sin(ang) * m.r);
+          m.group.rotation.y = -ang;
+          const flap = Math.sin(t * 6.5 + m.phase) * 0.42;
+          m.lWing.rotation.z = flap;
+          m.rWing.rotation.z = -flap;
+        });
+
+        students.forEach((st, idx) => {
+          const cfg = ISLAND_CONFIGS[st.islandIdx];
+          const stride = Math.sin(t * 3.2 + idx * 1.7) * 0.42;
+          if (st.leftLeg && st.rightLeg) {
+            st.leftLeg.rotation.x = stride;
+            st.rightLeg.rotation.x = -stride;
+            st.leftArm.rotation.x = -stride * 0.85;
+            st.rightArm.rotation.x = stride * 0.85;
+          }
+
+          if (!st.onBridge) {
+            st.angle += st.speed * dt;
+            const r = cfg.radius * 0.48;
+            const nx = Math.cos(st.angle) * r;
+            const nz = Math.sin(st.angle) * r;
+            st.mesh.rotation.y = Math.atan2(-Math.sin(st.angle), Math.cos(st.angle));
+            st.mesh.position.set(nx, 0.7 + Math.abs(Math.sin(t * 3.2 + idx)) * 0.04, nz);
+            if (Math.sin(t * 0.22 + idx * 2.3) > 0.985 && !cfg.directUrl) {
+              st.onBridge = true;
+              st.bridgeIdx = st.islandIdx;
+              st.progress = 0;
+              scene.add(st.mesh);
+            }
+          } else {
+            st.progress += dt * 0.13;
+            const ringLen = ISLAND_CONFIGS.filter(c => !c.directUrl).length;
+            const aObj = islandGroups[ISLAND_CONFIGS[st.bridgeIdx].id];
+            const bObj = islandGroups[ISLAND_CONFIGS[(st.bridgeIdx + 1) % ringLen].id];
+            const pA = aObj.group.position;
+            const pB = bObj.group.position;
+            const u = new THREE.Vector3().subVectors(pB, pA).normalize();
+            const sPt = pA.clone().addScaledVector(u, aObj.cfg.radius * 0.96).add(new THREE.Vector3(0, 0.72, 0));
+            const ePt = pB.clone().addScaledVector(u, -bObj.cfg.radius * 0.96).add(new THREE.Vector3(0, 0.72, 0));
+            const pos = new THREE.Vector3().lerpVectors(sPt, ePt, Math.min(1, st.progress));
+            pos.y -= Math.sin(Math.min(1, st.progress) * Math.PI) * 0.65;
+            st.mesh.rotation.y = Math.atan2(u.x, u.z);
+            st.mesh.position.copy(pos);
+            if (st.progress >= 1) {
+              st.onBridge = false;
+              st.islandIdx = (st.bridgeIdx + 1) % ringLen;
+              islandGroups[ISLAND_CONFIGS[st.islandIdx].id].group.add(st.mesh);
+            }
+          }
+        });
+      }
+
+      bridges.forEach((br) => {
+        const aObj = islandGroups[ISLAND_CONFIGS[br.from].id];
+        const bObj = islandGroups[ISLAND_CONFIGS[br.to].id];
+        const pA = aObj.group.position;
+        const pB = bObj.group.position;
+        const dir = new THREE.Vector3().subVectors(pB, pA);
+        const u = dir.clone().normalize();
+        const sPt = pA.clone().addScaledVector(u, aObj.cfg.radius * 0.96).add(new THREE.Vector3(0, 0.72, 0));
+        const ePt = pB.clone().addScaledVector(u, -bObj.cfg.radius * 0.96).add(new THREE.Vector3(0, 0.72, 0));
+        const yaw = Math.atan2(u.x, u.z);
+        const sideVec = new THREE.Vector3(-u.z, 0, u.x).multiplyScalar(0.55);
+
+        br.planks.forEach((pk, pi) => {
+          const frac = (pi + 0.5) / br.planks.length;
+          const pos = new THREE.Vector3().lerpVectors(sPt, ePt, frac);
+          pos.y -= Math.sin(frac * Math.PI) * 0.65;
+          pk.position.copy(pos);
+          pk.rotation.y = yaw;
+        });
+
+        const ptsL = [], ptsR = [];
+        for (let k = 0; k <= 14; k++) {
+          const frac = k / 14;
+          const pt = new THREE.Vector3().lerpVectors(sPt, ePt, frac);
+          pt.y += 0.68 - Math.sin(frac * Math.PI) * 0.5;
+          ptsL.push(pt.clone().add(sideVec));
+          ptsR.push(pt.clone().sub(sideVec));
+        }
+        br.ropeL.geometry.setFromPoints(ptsL);
+        br.ropeR.geometry.setFromPoints(ptsR);
+      });
+
+      if (rainSystem && rainSystem.visible && !state.reduceMotion) {
+        const rArr = rainSystem.geometry.attributes.position.array;
+        for (let i = 1; i < rArr.length; i += 3) {
+          rArr[i] -= dt * 28;
+          if (rArr[i] < -1) rArr[i] = 34;
+        }
+        rainSystem.geometry.attributes.position.needsUpdate = true;
+      }
+
+      if (boatVoyage.active && visitorBoat && camera) {
+        boatVoyage.progress = Math.min(1, boatVoyage.progress + dt / boatVoyage.duration);
+        const p = boatVoyage.progress;
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const curPos = new THREE.Vector3().lerpVectors(boatVoyage.startPos, boatVoyage.endPos, ease);
+        curPos.z -= Math.sin(ease * Math.PI) * 3.2;
+        curPos.y = Math.sin(t * 3.8) * 0.12;
+        visitorBoat.position.copy(curPos);
+
+        const nextEase = Math.min(1, ease + 0.012);
+        const nextPos = new THREE.Vector3().lerpVectors(boatVoyage.startPos, boatVoyage.endPos, nextEase);
+        nextPos.z -= Math.sin(nextEase * Math.PI) * 3.2;
+        visitorBoat.rotation.y = Math.atan2(nextPos.x - curPos.x, nextPos.z - curPos.z);
+        visitorBoat.rotation.z = Math.sin(t * 3.5) * 0.045;
+
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const viewShift = Math.min(1, Math.max(0, (p - 0.30) / 0.55));
+        const smoothShift = viewShift * viewShift * (3 - 2 * viewShift);
+
+        const camStart = new THREE.Vector3(
+          curPos.x - (isPortrait ? 34 : 26),
+          isPortrait ? 26 : 19,
+          curPos.z + (isPortrait ? 28 : 20)
+        );
+        const camEnd = new THREE.Vector3(
+          curPos.x + (isPortrait ? 18 : 14),
+          isPortrait ? 19 : 15.5,
+          curPos.z + (isPortrait ? 22 : 16)
+        );
+        const desiredCam = new THREE.Vector3().lerpVectors(camStart, camEnd, smoothShift);
+        camera.position.lerp(desiredCam, 0.08);
+
+        const lookAtGuishan = new THREE.Vector3(65, 2.0, -2);
+        const lookAtVillage = new THREE.Vector3(18, 1.4, -13);
+        const desiredLook = new THREE.Vector3().lerpVectors(lookAtGuishan, lookAtVillage, smoothShift);
+        if (controls) controls.target.lerp(desiredLook, 0.09);
+
+        if (boatVoyage.progress >= 1) {
+          boatVoyage.active = false;
+          state.villageFilter = '全部';
+          focusOnIsland('village');
+          showVillageWelcomeWithGiftCheck();
+        }
+      } else if (cameraAnim.active) {
+        camera.position.lerp(cameraAnim.targetPos, 0.08);
+        if (controls) controls.target.lerp(cameraAnim.targetLook, 0.08);
+        if (camera.position.distanceTo(cameraAnim.targetPos) < 0.25) cameraAnim.active = false;
+      }
+
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+      updateProjectedLabelsPosition();
+    }
+
+    /* =========================================================================
+       5. 導覽列、名牌與抽屜互動
+       ========================================================================= */
+    function renderLabelsAndNav() {
+      const layer = document.getElementById('labels-layer');
+      const nav = document.getElementById('bottom-nav-bar');
+      layer.innerHTML = '';
+      nav.innerHTML = '';
+
+      ISLAND_CONFIGS.forEach((cfg) => {
+        const isLocked = cfg.restricted && state.role !== 'student';
+
+        const label = document.createElement('div');
+        label.id = `label-${cfg.id}`;
+        label.className = 'island-label';
+        label.innerHTML = `
+          <div class="island-label-card ${isLocked ? 'locked' : ''}">
+            <span>${isLocked ? '🔒' : cfg.icon}</span>
+            <span class="text-xs font-black">${cfg.name}</span>
+          </div>
+          <div class="island-label-pin"></div>
+        `;
+        label.onclick = () => focusOnIsland(cfg.id);
+        layer.appendChild(label);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
+          state.selectedIslandId === cfg.id
+            ? 'bg-[#2b5b78] text-white shadow-sm'
+            : isLocked
+              ? 'bg-slate-100 text-slate-500'
+              : 'bg-white hover:bg-[#e4f0f7] text-slate-700 border border-slate-200/80'
+        }`;
+        btn.innerHTML = `<span>${isLocked ? '🔒' : cfg.icon}</span><span>${cfg.name}</span>`;
+        btn.onclick = () => focusOnIsland(cfg.id);
+        nav.appendChild(btn);
+      });
+    }
+
+    function drawMiniIslandCanvas(islandId) {
+      const canvas = document.getElementById('mini-island-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.fillStyle = '#2b7a9b';
+      ctx.fillRect(0, 82, 128, 46);
+      ctx.fillStyle = '#a67c5b';
+      ctx.beginPath(); ctx.ellipse(64, 84, 42, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a9e4b';
+      ctx.beginPath(); ctx.ellipse(64, 74, 44, 15, 0, 0, Math.PI * 2); ctx.fill();
+
+      const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
+      ctx.font = '32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg ? cfg.icon : '🏝️', 64, 62);
+    }
+
+    function focusOnIsland(islandId) {
+      const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
+      if (!cfg) return;
+      if (cfg.directUrl) {
+        window.location.href = cfg.directUrl;
+        return;
+      }
+      state.selectedIslandId = islandId;
+      cameraAnim.targetPos.set(cfg.pos.x, 14, cfg.pos.z + 18);
+      cameraAnim.targetLook.set(cfg.pos.x + 2, 1.5, cfg.pos.z);
+      cameraAnim.active = true;
+      renderLabelsAndNav();
+      openIslandDrawer(islandId);
+      if (islandId === 'camp') {
+        fetchLiveCampData(true);
+      }
+    }
+
+    function closeIslandDrawer() {
+      state.selectedIslandId = null;
+      const drawer = document.getElementById('island-drawer');
+      drawer.classList.add('translate-y-full', 'md:translate-x-full');
+      cameraAnim.targetPos.copy(DEFAULT_CAM_POS);
+      cameraAnim.targetLook.copy(DEFAULT_LOOK_AT);
+      cameraAnim.active = true;
+      renderLabelsAndNav();
+    }
+
+    function openIslandDrawer(islandId) {
+      const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
+      if (!cfg) return;
+      const drawer = document.getElementById('island-drawer');
+      const body = document.getElementById('drawer-body');
+      const isLocked = cfg.restricted && state.role !== 'student';
+
+      document.getElementById('drawer-stage-badge').textContent = cfg.stage;
+      document.getElementById('drawer-title').textContent = `${cfg.icon} ${cfg.name}`;
+      document.getElementById('drawer-subtitle').textContent = cfg.subtitle;
+      document.getElementById('drawer-lock-badge').classList.toggle('hidden', !isLocked);
+      drawMiniIslandCanvas(islandId);
+
+      if (isLocked) {
+        body.innerHTML = `
+          <div class="bg-slate-900 text-white rounded-2xl p-6 text-center space-y-3">
+            <div class="text-4xl">🔒</div>
+            <h3 class="text-lg font-black">此島嶼僅開放在校生查閱</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              「${cfg.name}」包含在校生實習錄取名單與內部聯絡資訊，請驗證佛光大學學號後解鎖全島權限。
+            </p>
+            <button type="button" onclick="openRoleModal('student')"
+              class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition">
+              輸入學號解鎖全部島嶼 ➔
+            </button>
+          </div>
+        `;
+      } else if (islandId === 'portal') {
+        body.innerHTML = `
+          ${state.role === 'highschool' ? `
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-xs text-amber-950 space-y-1">
+              <div class="font-black text-sm text-amber-800">🎁 ${escapeHtml(state.hsProfile ? `${state.hsProfile.school} ${state.hsProfile.name}` : '高中考生')} 專屬福利已啟動！</div>
+              <p class="leading-relaxed">您已獲得<strong>價值 6,000 元線上輔導大禮包（備審資料輔導及面試輔導）</strong>，我們將透過電話或 LINE 主動與您聯繫！</p>
+            </div>
+          ` : ''}
+
+          <div class="bg-gradient-to-br from-[#e4f0f7] to-[#eff7f1] border border-[#c8dce8] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed space-y-1.5">
+            <div class="font-black text-sm text-[#20465c]">🌀 歡迎加入【佛光經濟學習島嶼】成為新島員！</div>
+            <p>佛光大學應用經濟學系結合<strong>金融科技、產業經濟與永續發展</strong>，陪伴每位同學從大一探索到考取專業證照、進軍職場。點擊下方官方招生網頁了解最新報名資訊！</p>
+          </div>
+
+          <div class="space-y-3">
+            ${ADMISSION_INFO_LINKS.map((item, idx) => `
+              <div class="p-4 rounded-2xl bg-white border-2 ${idx === 0 ? 'border-[#2b7a9b]/40' : 'border-slate-200'} space-y-2.5 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${idx === 0 ? 'bg-[#e4f0f7] text-[#2b5b78]' : 'bg-[#eff7f1] text-[#285932]'}">
+                    ${escapeHtml(item.badge)}
+                  </span>
+                </div>
+                <h3 class="font-black text-sm text-slate-800 leading-snug">${escapeHtml(item.title)}</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.desc)}</p>
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+                  class="w-full py-2.5 px-4 rounded-xl ${idx === 0 ? 'bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] text-white shadow-sm' : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'} text-xs font-black flex items-center justify-center gap-1.5 transition">
+                  <span>${escapeHtml(item.btnText)}</span>
+                </a>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="text-xs font-black text-slate-800">✨ 成為應用經濟系島員的核心亮點</div>
+            <div class="space-y-2">
+              ${ADMISSION_HIGHLIGHTS.map(h => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                  <span class="text-base leading-none mt-0.5">${h.icon}</span>
+                  <div>
+                    <div class="text-xs font-black text-slate-800">${escapeHtml(h.title)}</div>
+                    <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${escapeHtml(h.detail)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <button type="button" onclick="focusOnIsland('village')"
+            class="w-full py-2.5 rounded-xl bg-[#3d7a47] hover:bg-[#31633a] text-white text-xs font-black transition">
+            偷看學長姐面試與學習心得 ➔ 直達冒險新手村
+          </button>
+        `;
+      } else if (islandId === 'village') {
+        const tags = ['全部', '跨海遠征記', '技能樹養成', '公會大冒險', '前哨戰紀錄'];
+        const list = state.villageFilter === '全部' ? VILLAGE_STORIES : VILLAGE_STORIES.filter(s => s.tag === state.villageFilter);
+        const isStudent = state.role === 'student';
+        body.innerHTML = `
+          <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed space-y-2.5">
+            <div>
+              歡迎來到<strong>【冒險新手村】</strong>！瀏覽學長姐走過的海外交換、專題學習、系上活動與職場體驗故事。
+            </div>
+            ${isStudent ? `
+              <a href="${escapeHtml(VILLAGE_FORM_URL)}" target="_blank" rel="noopener noreferrer"
+                class="w-full py-2 px-3.5 rounded-xl bg-white hover:bg-emerald-50 border border-[#3d7a47]/40 text-[#285932] font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                <span>✍️ 學長姐經驗投稿分享（開啟 Google 表單）↗</span>
+              </a>
+            ` : `
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#dceee0] text-[11px] text-[#285932]">
+                <span>🎓 應用經濟系在校生可投稿你的大學冒險故事</span>
+                <button type="button" onclick="openRoleModal('student')" class="font-black underline flex-shrink-0">驗證學號投稿</button>
+              </div>
+            `}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${tags.map(t => `
+              <button type="button" onclick="setVillageFilter('${t}')"
+                class="px-3 py-1 rounded-full text-xs font-bold transition ${state.villageFilter === t ? 'bg-[#3d7a47] text-white' : 'bg-white border border-slate-200 text-slate-600'}">
+                #${t}
+              </button>
+            `).join('')}
+          </div>
+          <div class="space-y-3">
+            ${list.map(st => `
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-[#3d7a47]">#${escapeHtml(st.tag)}</span>
+                  <span class="text-slate-400 font-bold">${escapeHtml(st.cohort)}・${escapeHtml(st.author)}</span>
+                </div>
+                <h4 class="font-black text-sm text-slate-800">${escapeHtml(st.title)}</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.highlight)}</p>
+                <div class="pt-1 text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${escapeHtml(st.equip)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <button type="button" onclick="focusOnIsland('portal')"
+            class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] hover:opacity-95 text-white text-xs font-black shadow-sm transition">
+            🌀 心動了嗎？查看加入方式與簡章・成為島員 ➔
+          </button>
+        `;
+      } else if (islandId === 'camp') {
+        const isStudent = state.role === 'student';
+        const activeStudents = getActiveStudentsList();
+        const certOptions = getAvailableCertOptions();
+        const targetNorm = normalizeCertTitle(state.selectedCert);
+        const mentors = activeStudents.filter(s =>
+          s.certs.some(c => normalizeCertTitle(c.name) === targetNorm)
+        );
+        const mentorDisplayHtml = mentorLoadStatus === 'loading'
+          ? '⏳ 正在同步 Google 試算表最新考取名單...'
+          : mentorLoadStatus === 'error'
+            ? '⚠️ 尚未讀取到試算表資料（請確認 Apps Script 已點「管理部署作業 ➔ 建立新版本」完成部署）'
+            : (mentors.length ? mentors.map(m => `${formatDisplayName(m.name)} (${m.grade})`).join('、') : '尚無紀錄，歡迎搶先開團！');
+        body.innerHTML = `
+          <div class="bg-[#fdf6f0] border border-[#f5e1d0] rounded-2xl p-3.5 text-xs text-slate-700 leading-relaxed flex flex-col gap-2">
+            <div>
+              <strong>⛺ 證照準備讀書會、歷屆筆記資源、共學組隊資訊：一群人走得更遠。</strong>
+            </div>
+            ${isStudent
+              ? `<div class="flex flex-wrap items-center gap-1.5">
+                  <a href="${GOOGLE_SHEET_URL}" target="_blank" rel="noopener noreferrer"
+                    class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#e3c3a8] text-[#9e4f27] font-black text-[11px] hover:bg-amber-50 transition">
+                    📊 開啟試算表 ↗
+                  </a>
+                  <button type="button" onclick="fetchLiveCampData(false)"
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-[11px] transition">
+                    ${state.campLoading ? '⏳ 同步中...' : '🔄 立即同步最新名單'}
+                  </button>
+                </div>
+                ${state.lastSyncMessage ? `
+                  <div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
+                    ${escapeHtml(state.lastSyncMessage)}
+                  </div>
+                ` : ''}`
+              : `<div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="openRoleModal('student')"
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/80 text-slate-600 font-bold text-[11px]">
+                    🔒 經濟系證照考取試算表（僅限在校生點按開啟）
+                  </button>
+                  <button type="button" onclick="fetchLiveCampData(false)"
+                    class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-[11px]">
+                    ${state.campLoading ? '⏳ 同步中' : '🔄 刷新'}
+                  </button>
+                </div>`
+            }
+          </div>
+
+          ${!isStudent ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-[11px] text-amber-900">
+              <span>👀 目前為${state.role === 'highschool' ? '高中考生' : '訪客'}唯讀瀏覽模式（無填寫與報名權限）</span>
+              <button type="button" onclick="openRoleModal('student')" class="font-black underline flex-shrink-0">在校生驗證</button>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" onclick="setCampSubTab('team')"
+              class="py-1.5 rounded-lg text-xs font-black transition ${state.campSubTab === 'team' ? 'bg-white text-[#b5653b] shadow-sm' : 'text-slate-600'}">
+              🤝 共學組隊
+            </button>
+            <button type="button" onclick="setCampSubTab('notes')"
+              class="py-1.5 rounded-lg text-xs font-black transition ${state.campSubTab === 'notes' ? 'bg-white text-[#b5653b] shadow-sm' : 'text-slate-600'}">
+              📚 歷屆筆記
+            </button>
+          </div>
+
+          ${state.campSubTab === 'team' ? `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div class="text-xs font-black text-slate-800">🎯 選擇目標證照，比對試算表已通過學長姐導師</div>
+              <select onchange="selectCampCert(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
+                ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${state.selectedCert === c.name ? 'selected' : ''}>【${escapeHtml(c.category)}】${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+              <div class="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+                💡 備考攻略：${escapeHtml((certOptions.find(c => c.name === state.selectedCert) || {}).tip || '')}
+              </div>
+              <div class="text-[11px] font-bold text-[#3d7a47]">
+                🏅 可請益已考取學長姐（${mentors.length} 位）：
+                ${mentorDisplayHtml}
+              </div>
+            </div>
+
+            ${isStudent ? `
+              <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2 relative">
+                <div class="text-xs font-black text-slate-800">➕ 發起新共學讀書會（練功登記）</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="new-team-sid" type="text" value="${escapeHtml(state.studentFullId)}" placeholder="學號"
+                    class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-50" />
+                  <input id="new-team-name" type="text" value="${escapeHtml(getCurrentStudentIdentity().name)}" placeholder="姓名（如：王小明）"
+                    class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <button type="button" onclick="toggleCalendarPopover()"
+                    class="w-full text-left px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50/40 text-xs font-bold text-slate-700 transition">
+                    📅 ${state.selectedExamDate ? `${state.selectedExamDate} 應試梯次` : '點選日曆選擇目標考試梯次'}
+                  </button>
+                </div>
+                ${state.calendarOpen ? renderCalendarPopover() : ''}
+                <input id="new-team-loc" type="text" placeholder="共學時間地點（例：圖書館 3F・每週二 18:30）"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="button" onclick="createNewPracticeTeam()"
+                  class="w-full py-2 rounded-xl bg-[#b5653b] hover:bg-[#9c522c] text-white text-xs font-black transition">
+                  發布共學招募
+                </button>
+              </div>
+            ` : ''}
+
+            <div class="space-y-2.5">
+              <div class="text-xs font-black text-slate-700">🔥 開放招募中的證照讀書會（點擊卡片展開參與成員）</div>
+              ${PRACTICE_TEAMS.length === 0 ? `
+                <div class="text-xs text-slate-400 text-center py-6 bg-white rounded-2xl border border-slate-200">
+                  目前尚無招募中的讀書會，歡迎在校生搶先發起！
+                </div>
+              ` : PRACTICE_TEAMS.map(tm => {
+                const expanded = !!state.expandedTeamIds[tm.id];
+                const isOwner = isStudent && tm.leaderId && tm.leaderId.toUpperCase() === state.studentFullId.toUpperCase();
+                const isEditing = isOwner && state.editingTeamId === tm.id;
+                const isConfirmDel = isOwner && state.confirmDeleteTeamId === tm.id;
+                const leaderIdLabel = tm.leaderId ? (isStudent ? tm.leaderId : `末三碼 ${tm.leaderId.slice(-3)}`) : '未填學號';
+                return `
+                  <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2">
+                    <div onclick="toggleTeamExpand('${tm.id}')" class="cursor-pointer space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-xs text-slate-800">${escapeHtml(tm.cert)}</span>
+                        <div class="flex items-center gap-1.5">
+                          ${isOwner ? `
+                            <button type="button" onclick="event.stopPropagation(); startEditPracticeTeam('${tm.id}')"
+                              class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-100 text-slate-700 text-[11px] font-bold">
+                              ✏️ 修改
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); askDeletePracticeTeam('${tm.id}')"
+                              class="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">
+                              🗑️ 刪除
+                            </button>
+                          ` : ''}
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${tm.members.length}/${tm.max} 人</span>
+                        </div>
+                      </div>
+                      <div class="text-[11px] font-bold text-[#b5653b]">📅 ${escapeHtml(tm.examDate)}</div>
+                      <div class="text-[11px] text-slate-600">📍 ${escapeHtml(tm.location)}</div>
+                      <div class="text-[11px] font-bold text-slate-700">👑 團長：${formatDisplayName(tm.leader)}（${escapeHtml(tm.grade)}・學號：${escapeHtml(leaderIdLabel)}）</div>
+                      <div class="text-[11px] font-bold text-[#2b7a9b]">${expanded ? '▲ 收合參與成員名單' : `▼ 點擊查看 ${tm.members.length} 位參與成員`}</div>
+                    </div>
+
+                    ${isConfirmDel ? `
+                      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-[11px]">
+                        <span class="font-bold text-rose-800">確定要刪除此共學讀書會嗎？</span>
+                        <div class="flex gap-1.5">
+                          <button type="button" onclick="cancelDeletePracticeTeam()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-600">取消</button>
+                          <button type="button" onclick="confirmDeletePracticeTeam('${tm.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-black">確認刪除</button>
+                        </div>
+                      </div>
+                    ` : ''}
+
+                    ${isEditing ? `
+                      <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                        <div class="text-[11px] font-black text-slate-800">✏️ 修改共學讀書會內容</div>
+                        <select id="edit-team-cert-${tm.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                          ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${tm.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                        </select>
+                        <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
+                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                        <input id="edit-team-loc-${tm.id}" type="text" value="${escapeHtml(tm.location)}" placeholder="共學時間地點"
+                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                        <div class="flex gap-2">
+                          <button type="button" onclick="cancelEditPracticeTeam()" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-600">取消</button>
+                          <button type="button" onclick="saveEditPracticeTeam('${tm.id}')" class="flex-1 py-1.5 rounded-lg bg-[#b5653b] text-white text-xs font-black">儲存修改</button>
+                        </div>
+                      </div>
+                    ` : ''}
+
+                    ${expanded ? `
+                      <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 border border-slate-200/80">
+                        ${tm.members.map(mb => {
+                          const mbIdText = mb.studentId ? (isStudent ? mb.studentId : `末三碼 ${mb.studentId.slice(-3)}`) : '未填學號';
+                          return `
+                            <div class="flex items-center justify-between text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">
+                              <div>
+                                <span class="font-bold text-slate-800">${formatDisplayName(mb.name)}</span>
+                                <span class="text-slate-500 ml-1">${escapeHtml(mb.grade)} · 學號：${escapeHtml(mbIdText)}</span>
+                                <div class="text-slate-500 mt-0.5">${escapeHtml(mb.note)}</div>
+                              </div>
+                              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">${escapeHtml(mb.role)}</span>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+
+                    <button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined ? '' : 'disabled'}
+                      class="w-full py-2 rounded-xl text-xs font-black transition ${
+                        !isStudent ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : tm.joined ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'
+                      }">
+                      ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : '+1 加入共學練功'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            ${isStudent ? `
+              <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+                <div class="text-xs font-black text-slate-800">✍️ 線上投稿歷屆證照準備筆記</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="note-sid" type="text" value="${escapeHtml(state.studentFullId)}" placeholder="學號"
+                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono" />
+                  <input id="note-name" type="text" value="${escapeHtml(getCurrentStudentIdentity().name)}" placeholder="姓名"
+                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <select id="note-cert" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
+                  ${certOptions.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+                <textarea id="note-tip" rows="2" placeholder="準備心得分享（例如：刷題方式、重點章節）"
+                  class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"></textarea>
+                <input id="note-app" type="text" placeholder="推薦 APP 或網站（例如：金融研訓院 APP）"
+                  class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                <button type="button" onclick="submitNewStudyNote()"
+                  class="w-full py-2 rounded-xl bg-[#3d7a47] hover:bg-[#2f6138] text-white text-xs font-black transition">
+                  送出心得筆記
+                </button>
+              </div>
+            ` : ''}
+
+            <div class="space-y-2.5">
+              ${STUDY_NOTES_LIBRARY.length === 0 ? `
+                <div class="text-xs text-slate-400 text-center py-6 bg-white rounded-2xl border border-slate-200">
+                  目前尚無歷屆筆記投稿，歡迎在校生分享備考攻略！
+                </div>
+              ` : STUDY_NOTES_LIBRARY.map(nt => {
+                const isNoteOwner = isStudent && nt.studentId && nt.studentId.toUpperCase() === state.studentFullId.toUpperCase();
+                const isEditingNote = isNoteOwner && state.editingNoteId === nt.id;
+                const isConfirmDelNote = isNoteOwner && state.confirmDeleteNoteId === nt.id;
+                const noteIdLabel = nt.studentId ? (isStudent ? nt.studentId : `末三碼 ${nt.studentId.slice(-3)}`) : '未填學號';
+                return `
+                  <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-black text-[#b5653b]">📘 ${escapeHtml(nt.cert)}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400 font-bold">${escapeHtml(nt.cohort)} · ${formatDisplayName(nt.author)} (${escapeHtml(noteIdLabel)})</span>
+                        ${isNoteOwner ? `
+                          <button type="button" onclick="startEditStudyNote('${nt.id}')"
+                            class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-100 text-slate-700 text-[11px] font-bold">
+                            ✏️ 修改
+                          </button>
+                          <button type="button" onclick="askDeleteStudyNote('${nt.id}')"
+                            class="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">
+                            🗑️ 刪除
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+                    ${isConfirmDelNote ? `
+                      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-[11px]">
+                        <span class="font-bold text-rose-800">確定要刪除這篇準備筆記嗎？</span>
+                        <div class="flex gap-1.5">
+                          <button type="button" onclick="cancelDeleteStudyNote()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-600">取消</button>
+                          <button type="button" onclick="confirmDeleteStudyNote('${nt.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-black">確認刪除</button>
+                        </div>
+                      </div>
+                    ` : ''}
+                    ${isEditingNote ? `
+                      <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                        <div class="text-[11px] font-black text-slate-800">✏️ 修改歷屆準備筆記</div>
+                        <select id="edit-note-cert-${nt.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                          ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${nt.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                        </select>
+                        <textarea id="edit-note-tip-${nt.id}" rows="2" placeholder="準備心得分享"
+                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${escapeHtml(nt.summary)}</textarea>
+                        <input id="edit-note-app-${nt.id}" type="text" value="${escapeHtml(nt.appOrSite)}" placeholder="推薦 APP 或網站"
+                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                        <div class="flex gap-2">
+                          <button type="button" onclick="cancelEditStudyNote()" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-600">取消</button>
+                          <button type="button" onclick="saveEditStudyNote('${nt.id}')" class="flex-1 py-1.5 rounded-lg bg-[#3d7a47] text-white text-xs font-black">儲存修改</button>
+                        </div>
+                      </div>
+                    ` : `
+                      <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(nt.summary)}</p>
+                      <div class="text-[11px] font-bold text-[#2b7a9b] bg-[#f2f6f9] px-2.5 py-1 rounded-lg">
+                        📱 推薦工具：${escapeHtml(nt.appOrSite)}
+                      </div>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+      } else if (islandId === 'peaks') {
+        const isStudent = state.role === 'student';
+        const allPassRecords = [];
+        getActiveStudentsList().forEach(st => {
+          st.certs.forEach(c => {
+            allPassRecords.push({ grade: st.grade, studentId: st.studentId, name: st.name, certName: c.name, date: c.date });
+          });
+        });
+        allPassRecords.sort((a, b) => b.date.localeCompare(a.date));
+        const filteredRecords = state.peaksCohort === '全部' ? allPassRecords : allPassRecords.filter(r => r.grade === state.peaksCohort);
+
+        body.innerHTML = `
+          ${isStudent ? `
+            <a href="${PEAKS_STANDALONE_URL}" target="_blank" rel="noopener noreferrer"
+              class="block p-4 rounded-2xl bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] text-white shadow-md hover:opacity-95 transition">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold opacity-90">獨立專題網頁已解鎖</div>
+                  <div class="text-base font-black mt-0.5">🏔️ 前往完整版【百岳修煉島】網站 ↗</div>
+                  <div class="text-[11px] opacity-90 mt-1">查看完整歷屆證照統計與百岳攀登地圖</div>
+                </div>
+                <span class="text-2xl">🚀</span>
+              </div>
+            </a>
+          ` : `
+            <div class="p-4 rounded-2xl bg-slate-800 text-white space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-amber-300">🔒 完整版【百岳修煉島】網站僅限在校生開啟</span>
+              </div>
+              <p class="text-[11px] text-slate-300">${state.role === 'highschool' ? '高中考生' : '訪客'}可先於下方瀏覽去識別化的最新登記通過名單；在校生驗證學號後即可開啟獨立專頁連結。</p>
+              <button type="button" onclick="openRoleModal('student')"
+                class="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black transition">
+                在校生驗證學號前往 ➔
+              </button>
+            </div>
+          `}
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-slate-800">📋 最新登記通過名單</h3>
+              <div class="flex gap-1">
+                ${['全部', '115級', '114級', '113級', '112級', '111級'].map(g => `
+                  <button type="button" onclick="setPeaksCohort('${g}')"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-bold ${state.peaksCohort === g ? 'bg-[#4f6d7a] text-white' : 'bg-white border border-slate-200 text-slate-600'}">
+                    ${g}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${filteredRecords.map(rec => `
+                <div class="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${rec.grade}</span>
+                      <span class="text-xs font-black text-slate-800">${formatDisplayName(rec.name)}</span>
+                      ${isStudent ? `<span class="text-[11px] font-mono text-slate-400">${rec.studentId}</span>` : ''}
+                    </div>
+                    <div class="text-xs font-bold text-[#2b7a9b] mt-1">🏅 ${escapeHtml(rec.certName)}</div>
+                  </div>
+                  <div class="text-right flex-shrink-0">
+                    <span class="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">${rec.date}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (islandId === 'workplace') {
+        const fields = ['全部', '金融銀行', '證券投信', '企業永續', '公部門與研究'];
+        const offers = state.offerFilter === '全部' ? INTERNSHIP_OFFERS : INTERNSHIP_OFFERS.filter(o => o.field === state.offerFilter);
+        body.innerHTML = `
+          <div class="bg-[#eff4f8] border border-[#d6e2ec] rounded-2xl p-3.5 text-xs text-slate-700">
+            歡迎登陸<strong>【職場副本島】</strong>！以下為本系在校生最新企業實習與職場體驗錄取榜單。
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${fields.map(f => `
+              <button type="button" onclick="setOfferFilter('${f}')"
+                class="px-3 py-1 rounded-full text-xs font-bold ${state.offerFilter === f ? 'bg-[#3b526b] text-white' : 'bg-white border border-slate-200 text-slate-600'}">
+                ${f}
+              </button>
+            `).join('')}
+          </div>
+          <div class="space-y-2.5">
+            ${offers.map(o => `
+              <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#e4f0f7] text-[#2b5b78]">${o.field} · ${o.period}</span>
+                  <span class="text-[11px] font-mono text-slate-400">${o.cohort} · ${o.studentId}</span>
+                </div>
+                <div class="font-black text-sm text-slate-800">${o.company} — ${o.role}</div>
+                <div class="text-xs font-bold text-emerald-700">🎉 錄取同學：${o.name}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      drawer.classList.remove('translate-y-full', 'md:translate-x-full');
+    }
+
+    /* =========================================================================
+       6. 互動事件與日曆選擇器
+       ========================================================================= */
+    function renderCalendarPopover() {
+      const y = state.calendarMonth.getFullYear();
+      const m = state.calendarMonth.getMonth();
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += '<div></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${y}/${String(m + 1).padStart(2, '0')}/${String(d).padStart(2, '0')}`;
+        const active = state.selectedExamDate === ds;
+        cells += `<button type="button" onclick="selectCalendarDay('${ds}')"
+          class="py-1 rounded-lg text-[11px] font-bold ${active ? 'bg-[#b5653b] text-white' : 'hover:bg-amber-50 text-slate-700'}">${d}</button>`;
+      }
+      return `
+        <div class="p-3 rounded-2xl bg-white border border-slate-300 shadow-lg space-y-2">
+          <div class="flex items-center justify-between text-xs font-black">
+            <button type="button" onclick="shiftCalendarMonth(-1)" class="px-2 py-0.5 rounded bg-slate-100">◀</button>
+            <span>${y} 年 ${m + 1} 月</span>
+            <button type="button" onclick="shiftCalendarMonth(1)" class="px-2 py-0.5 rounded bg-slate-100">▶</button>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
+            <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center">${cells}</div>
+        </div>
+      `;
+    }
+
+    window.toggleCalendarPopover = () => { state.calendarOpen = !state.calendarOpen; openIslandDrawer('camp'); };
+    window.shiftCalendarMonth = (delta) => { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + delta, 1); openIslandDrawer('camp'); };
+    window.selectCalendarDay = (ds) => { state.selectedExamDate = ds; state.calendarOpen = false; openIslandDrawer('camp'); };
+    window.togglePortalStep = (id) => { state.checkedSteps[id] = !state.checkedSteps[id]; openIslandDrawer('portal'); };
+    window.setVillageFilter = (tag) => { state.villageFilter = tag; openIslandDrawer('village'); };
+    window.setCampSubTab = (tab) => { state.campSubTab = tab; openIslandDrawer('camp'); };
+    window.selectCampCert = (cert) => { state.selectedCert = cert; openIslandDrawer('camp'); };
+    window.toggleTeamExpand = (id) => { state.expandedTeamIds[id] = !state.expandedTeamIds[id]; openIslandDrawer('camp'); };
+    window.startEditPracticeTeam = (id) => { state.editingTeamId = id; state.confirmDeleteTeamId = null; openIslandDrawer('camp'); };
+    window.cancelEditPracticeTeam = () => { state.editingTeamId = null; openIslandDrawer('camp'); };
+    window.saveEditPracticeTeam = (id) => {
+      if (state.role !== 'student') return;
+      const tm = PRACTICE_TEAMS.find(t => t.id === id);
+      if (!tm) return;
+      const newCert = document.getElementById(`edit-team-cert-${id}`)?.value || tm.cert;
+      const newDate = (document.getElementById(`edit-team-date-${id}`)?.value || '').trim();
+      const newLoc = (document.getElementById(`edit-team-loc-${id}`)?.value || '').trim();
+      if (!newDate || !newLoc) return;
+      tm.cert = newCert;
+      tm.examDate = newDate;
+      tm.location = newLoc;
+      state.editingTeamId = null;
+      const actor = getCurrentStudentIdentity();
+      syncCampRecordToSheet({
+        sheetTab: '揪團練功',
+        actionLabel: '修改共學讀書會',
+        grade: tm.grade || actor.grade,
+        studentId: tm.leaderId || actor.studentId,
+        name: tm.leader || actor.name,
+        cert: tm.cert,
+        examDate: tm.examDate,
+        location: tm.location,
+        role: '團長'
+      });
+    };
+    window.askDeletePracticeTeam = (id) => { state.confirmDeleteTeamId = id; state.editingTeamId = null; openIslandDrawer('camp'); };
+    window.cancelDeletePracticeTeam = () => { state.confirmDeleteTeamId = null; openIslandDrawer('camp'); };
+    window.confirmDeletePracticeTeam = (id) => {
+      const idx = PRACTICE_TEAMS.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const removed = PRACTICE_TEAMS[idx];
+      PRACTICE_TEAMS.splice(idx, 1);
+      state.confirmDeleteTeamId = null;
+      const actor = getCurrentStudentIdentity();
+      syncCampRecordToSheet({
+        sheetTab: '揪團練功',
+        actionLabel: '刪除共學讀書會',
+        grade: removed.grade || actor.grade,
+        studentId: removed.leaderId || actor.studentId,
+        name: removed.leader || actor.name,
+        cert: removed.cert,
+        examDate: removed.examDate,
+        location: removed.location,
+        role: '團長'
+      });
+    };
+    window.setPeaksCohort = (g) => { state.peaksCohort = g; openIslandDrawer('peaks'); };
+    window.setOfferFilter = (f) => { state.offerFilter = f; openIslandDrawer('workplace'); };
+
+    window.createNewPracticeTeam = () => {
+      if (state.role !== 'student') return;
+      const sidInput = (document.getElementById('new-team-sid')?.value || state.studentFullId || '').trim().toUpperCase();
+      const nameInput = (document.getElementById('new-team-name')?.value || '').trim();
+      const loc = document.getElementById('new-team-loc').value.trim();
+      if (!state.selectedExamDate || !loc) return;
+      if (nameInput) {
+        state.studentCustomName = nameInput;
+        try {
+          const raw = sessionStorage.getItem(SESSION_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, parsed, { customName: nameInput })));
+        } catch (e) {}
+      }
+      const matched = sidInput ? findStudentById(sidInput) : null;
+      const leaderName = (matched && matched.name) || nameInput || (sidInput ? `同學(${sidInput.slice(-3)})` : '在校生');
+      const leaderGrade = inferGradeFromId(sidInput, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
+      const examLabel = `${state.selectedExamDate} 應試梯次`;
+      const newId = 'tm_' + Date.now();
+      PRACTICE_TEAMS.unshift({
+        id: newId, cert: state.selectedCert, examDate: examLabel,
+        leader: leaderName, leaderId: sidInput || state.studentFullId, grade: leaderGrade,
+        location: loc, max: 5, joined: true,
+        members: [{ name: leaderName, studentId: sidInput || state.studentFullId, grade: leaderGrade, role: '團長', note: '歡迎一起組隊練功！' }]
+      });
+      state.expandedTeamIds[newId] = true;
+      state.selectedExamDate = '';
+      updateHudRoleBadge();
+      syncCampRecordToSheet({
+        sheetTab: '揪團練功',
+        actionLabel: '發起共學讀書會',
+        grade: leaderGrade,
+        studentId: sidInput || state.studentFullId,
+        name: leaderName,
+        cert: state.selectedCert,
+        examDate: examLabel,
+        location: loc,
+        role: '團長'
+      });
+    };
+
+    window.joinPracticeTeam = (id) => {
+      if (state.role !== 'student') return;
+      const tm = PRACTICE_TEAMS.find(t => t.id === id);
+      if (!tm || tm.joined) return;
+      const actor = getCurrentStudentIdentity();
+      tm.joined = true;
+      tm.members.push({ name: actor.name, studentId: actor.studentId, grade: actor.grade, role: '成員', note: '+1 一起衝刺考照！' });
+      state.expandedTeamIds[id] = true;
+      syncCampRecordToSheet({
+        sheetTab: '揪團練功',
+        actionLabel: '+1 加入共學',
+        grade: actor.grade,
+        studentId: actor.studentId,
+        name: actor.name,
+        cert: tm.cert,
+        examDate: tm.examDate,
+        location: tm.location,
+        role: '成員'
+      });
+    };
+
+    window.submitNewStudyNote = () => {
+      if (state.role !== 'student') return;
+      const sid = document.getElementById('note-sid').value.trim().toUpperCase();
+      const name = document.getElementById('note-name').value.trim();
+      const cert = document.getElementById('note-cert').value;
+      const tip = document.getElementById('note-tip').value.trim();
+      const app = document.getElementById('note-app').value.trim();
+      if (!sid || !name || !tip) return;
+      const matched = findStudentById(sid);
+      const cohort = inferGradeFromId(sid, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
+      const appOrSite = app || '系上共學講義';
+      STUDY_NOTES_LIBRARY.unshift({
+        id: 'n_' + Date.now(), cert, author: name, studentId: sid,
+        cohort, appOrSite, summary: tip
+      });
+      syncCampRecordToSheet({
+        sheetTab: '歷屆筆記',
+        actionLabel: '新增歷屆筆記',
+        grade: cohort,
+        studentId: sid,
+        name,
+        cert,
+        summary: tip,
+        appOrSite
+      });
+    };
+
+    window.startEditStudyNote = (id) => { state.editingNoteId = id; state.confirmDeleteNoteId = null; openIslandDrawer('camp'); };
+    window.cancelEditStudyNote = () => { state.editingNoteId = null; openIslandDrawer('camp'); };
+    window.saveEditStudyNote = (id) => {
+      if (state.role !== 'student') return;
+      const nt = STUDY_NOTES_LIBRARY.find(n => n.id === id);
+      if (!nt || nt.studentId.toUpperCase() !== state.studentFullId.toUpperCase()) return;
+      const newCert = document.getElementById(`edit-note-cert-${id}`)?.value || nt.cert;
+      const newTip = (document.getElementById(`edit-note-tip-${id}`)?.value || '').trim();
+      const newApp = (document.getElementById(`edit-note-app-${id}`)?.value || '').trim() || '系上共學講義';
+      if (!newTip) return;
+      nt.cert = newCert;
+      nt.summary = newTip;
+      nt.appOrSite = newApp;
+      state.editingNoteId = null;
+      syncCampRecordToSheet({
+        sheetTab: '歷屆筆記',
+        actionLabel: '修改歷屆筆記',
+        grade: nt.cohort,
+        studentId: nt.studentId,
+        name: nt.author,
+        cert: nt.cert,
+        summary: nt.summary,
+        appOrSite: nt.appOrSite
+      });
+    };
+    window.askDeleteStudyNote = (id) => { state.confirmDeleteNoteId = id; state.editingNoteId = null; openIslandDrawer('camp'); };
+    window.cancelDeleteStudyNote = () => { state.confirmDeleteNoteId = null; openIslandDrawer('camp'); };
+    window.confirmDeleteStudyNote = (id) => {
+      if (state.role !== 'student') return;
+      const idx = STUDY_NOTES_LIBRARY.findIndex(n => n.id === id);
+      if (idx === -1) return;
+      const removed = STUDY_NOTES_LIBRARY[idx];
+      if (removed.studentId.toUpperCase() !== state.studentFullId.toUpperCase()) return;
+      STUDY_NOTES_LIBRARY.splice(idx, 1);
+      state.confirmDeleteNoteId = null;
+      syncCampRecordToSheet({
+        sheetTab: '歷屆筆記',
+        actionLabel: '刪除歷屆筆記',
+        grade: removed.cohort,
+        studentId: removed.studentId,
+        name: removed.author,
+        cert: removed.cert,
+        summary: removed.summary,
+        appOrSite: removed.appOrSite
+      });
+    };
+
+    /* =========================================================================
+       7. 身分切換彈窗與啟動流程
+       ========================================================================= */
+    let modalRoleChoice = 'visitor';
+
+    function openRoleModal(preselect) {
+      modalRoleChoice = preselect || state.role || 'visitor';
+      if (state.hsProfile) {
+        const sIn = document.getElementById('hs-school-input');
+        const nIn = document.getElementById('hs-name-input');
+        const gIn = document.getElementById('hs-grade-input');
+        const cIn = document.getElementById('hs-contact-input');
+        if (sIn) sIn.value = state.hsProfile.school || '';
+        if (nIn) nIn.value = state.hsProfile.name || '';
+        if (gIn && state.hsProfile.grade) gIn.value = state.hsProfile.grade;
+        if (cIn) cIn.value = state.hsProfile.contact || '';
+      }
+      updateRoleModalUI();
+      const modal = document.getElementById('role-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function updateRoleModalUI() {
+      const vBtn = document.getElementById('choice-visitor');
+      const hBtn = document.getElementById('choice-highschool');
+      const sBtn = document.getElementById('choice-student');
+      const hsSec = document.getElementById('highschool-section');
+      const idSec = document.getElementById('student-id-section');
+      if (!vBtn || !hBtn || !sBtn) return;
+
+      const baseUnselected = 'text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white transition focus:outline-none';
+      vBtn.className = modalRoleChoice === 'visitor'
+        ? 'text-left p-3.5 rounded-2xl border-2 border-[#3d7a47] bg-[#eff7f1] transition focus:outline-none'
+        : baseUnselected + ' hover:border-[#3d7a47]';
+      hBtn.className = modalRoleChoice === 'highschool'
+        ? 'text-left p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-50 transition focus:outline-none'
+        : baseUnselected + ' hover:border-amber-500';
+      sBtn.className = modalRoleChoice === 'student'
+        ? 'text-left p-3.5 rounded-2xl border-2 border-[#2b7a9b] bg-[#e4f0f7] transition focus:outline-none'
+        : baseUnselected + ' hover:border-[#2b7a9b]';
+
+      hsSec?.classList.toggle('hidden', modalRoleChoice !== 'highschool');
+      idSec?.classList.toggle('hidden', modalRoleChoice !== 'student');
+      document.getElementById('hs-form-error')?.classList.add('hidden');
+      document.getElementById('student-id-error')?.classList.add('hidden');
+    }
+
+    function updateHudRoleBadge() {
+      const dot = document.getElementById('role-dot');
+      const txt = document.getElementById('role-badge-text');
+      if (!dot || !txt) return;
+      if (state.role === 'student') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#2b7a9b]';
+        const actor = getCurrentStudentIdentity();
+        txt.textContent = `${actor.grade} ${actor.name} (${state.studentLast3})`;
+      } else if (state.role === 'highschool') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+        txt.textContent = state.hsProfile
+          ? `高中考生・${state.hsProfile.school} ${state.hsProfile.name}`
+          : '高中考生模式';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#3d7a47]';
+        txt.textContent = '訪客模式';
+      }
+    }
+
+    function syncSessionFromStorage() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.role === 'student' && parsed.last3) {
+            state.role = 'student';
+            state.studentLast3 = parsed.last3;
+            state.studentFullId = parsed.fullId || '';
+            state.studentCustomName = parsed.customName || '';
+            const matched = state.studentFullId ? findStudentById(state.studentFullId) : null;
+            if (matched && matched.name) {
+              state.studentProfile = { grade: inferGradeFromId(state.studentFullId, matched.grade), name: matched.name };
+            } else if (parsed.displayName) {
+              state.studentProfile = { grade: inferGradeFromId(state.studentFullId, parsed.grade), name: parsed.displayName };
+            }
+            document.getElementById('role-modal')?.classList.add('hidden');
+          } else if (parsed && parsed.role === 'highschool' && parsed.hsProfile) {
+            state.role = 'highschool';
+            state.hsProfile = parsed.hsProfile;
+            document.getElementById('role-modal')?.classList.add('hidden');
+          }
+        }
+      } catch (e) {}
+    }
+
+    function bindRoleModalEvents() {
+      const vBtn = document.getElementById('choice-visitor');
+      const hBtn = document.getElementById('choice-highschool');
+      const sBtn = document.getElementById('choice-student');
+      const switchBtn = document.getElementById('btn-switch-role');
+      const closeDrawerBtn = document.getElementById('btn-close-drawer');
+      const confirmBtn = document.getElementById('btn-confirm-role');
+
+      if (vBtn) vBtn.onclick = () => { modalRoleChoice = 'visitor'; updateRoleModalUI(); };
+      if (hBtn) hBtn.onclick = () => { modalRoleChoice = 'highschool'; updateRoleModalUI(); };
+      if (sBtn) sBtn.onclick = () => { modalRoleChoice = 'student'; updateRoleModalUI(); };
+      if (switchBtn) switchBtn.onclick = () => openRoleModal(state.role);
+      if (closeDrawerBtn) closeDrawerBtn.onclick = closeIslandDrawer;
+
+      if (confirmBtn) {
+        confirmBtn.onclick = () => {
+          if (modalRoleChoice === 'student') {
+            const raw = (document.getElementById('student-id-input')?.value || '').trim();
+            if (!/^[A-Za-z0-9]{7,10}$/.test(raw)) {
+              document.getElementById('student-id-error')?.classList.remove('hidden');
+              return;
+            }
+            document.getElementById('student-id-error')?.classList.add('hidden');
+            state.role = 'student';
+            state.hsProfile = null;
+            state.studentFullId = raw.toUpperCase();
+            state.studentLast3 = state.studentFullId.slice(-3);
+            const matched = findStudentById(state.studentFullId);
+            state.studentProfile = matched && matched.name
+              ? { grade: inferGradeFromId(state.studentFullId, matched.grade), name: matched.name }
+              : { grade: inferGradeFromId(state.studentFullId), name: '' };
+            try {
+              sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                role: 'student',
+                last3: state.studentLast3,
+                grade: state.studentProfile.grade,
+                displayName: state.studentProfile.name,
+                customName: state.studentCustomName,
+                fullId: state.studentFullId
+              }));
+            } catch (e) {}
+          } else if (modalRoleChoice === 'highschool') {
+            const school = (document.getElementById('hs-school-input')?.value || '').trim();
+            const name = (document.getElementById('hs-name-input')?.value || '').trim();
+            const returning = findReturningHighSchoolLead(school, name);
+            const grade = (document.getElementById('hs-grade-input')?.value || (returning && returning.grade) || '高三').trim();
+            const contact = (document.getElementById('hs-contact-input')?.value || (returning && returning.contact) || '').trim();
+
+            if (!school || !name || (!returning && (!grade || !contact))) {
+              document.getElementById('hs-form-error')?.classList.remove('hidden');
+              return;
+            }
+            document.getElementById('hs-form-error')?.classList.add('hidden');
+            state.role = 'highschool';
+            state.hsProfile = { school, name, grade, contact };
+            state.studentFullId = '';
+            state.studentLast3 = '';
+            state.studentProfile = null;
+            try {
+              sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                role: 'highschool',
+                hsProfile: state.hsProfile
+              }));
+            } catch (e) {}
+            syncHighSchoolLeadToSheet(state.hsProfile);
+          } else {
+            state.role = 'visitor';
+            state.hsProfile = null;
+            state.studentFullId = '';
+            state.studentLast3 = '';
+            state.studentCustomName = '';
+            state.studentProfile = null;
+            try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+          }
+          try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
+          document.getElementById('role-modal')?.classList.add('hidden');
+          updateHudRoleBadge();
+          renderLabelsAndNav();
+          if (state.role === 'visitor' || state.role === 'highschool') {
+            startVisitorBoatVoyage();
+          } else if (state.selectedIslandId) {
+            openIslandDrawer(state.selectedIslandId);
+          }
+        };
+      }
+    }
+
+    function bootApp() {
+      bindRoleModalEvents();
+      syncSessionFromStorage();
+      fetchHighSchoolLeadsFromSheet();
+      fetchVillageStoriesFromSheet();
+
+      try {
+        initThreeScene();
+        requestAnimationFrame(animate);
+      } catch (err) {
+        console.warn('3D 場景初始化略過或重試：', err);
+      }
+
+      renderLabelsAndNav();
+      updateHudRoleBadge();
+      initOnlineCounter();
+      fetchLiveSheetMentors();
+      fetchLiveCampData(true);
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && state.selectedIslandId) closeIslandDrawer();
+      });
+
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        state.reduceMotion = true;
+        document.body.classList.add('reduce-motion');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
