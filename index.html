@@ -747,13 +747,63 @@
       { icon: '🚀', title: '就業對接優勢：金融專業證照輔導、多元職場體驗、財經實務講座', detail: '結合證照衝刺班、企業實習見習與業界專家講座，畢業即具備強大職場競爭力。' }
     ];
 
+    // 【冒險新手村】Google 表單投稿連結與回應試算表設定
+    const VILLAGE_FORM_URL = '貼上你的_Google_表單分享網址';
+    const VILLAGE_SHEET_ID = '貼上你的_表單回應試算表_ID';
+    const VILLAGE_SHEET_TAB = '表單回應 1';
     const VILLAGE_STORIES = [
       { tag: '跨海遠征記', cohort: '112級', author: '林學姐', title: '韓國姐妹校交換一學期：把經濟學理論帶進首爾日常', highlight: '申請校內交換獎學金，修習國際貿易全英語課程。', equip: '跨文化溝通力' },
       { tag: '技能樹養成', cohort: '111級', author: '陳學長', title: '從零開始寫資料分析專題：用實證數據看台灣青年就業', highlight: '老師手把手指導統計軟體與經濟模型實作。', equip: '數據實證力' },
       { tag: '公會大冒險', cohort: '113級', author: '張學姐', title: '擔任經濟營隊總召的熱血暑假：帶高中生玩出經濟思維', highlight: '設計模擬市場交易桌遊，從活動企劃學會團隊領導。', equip: '專案統籌力' },
       { tag: '前哨戰紀錄', cohort: '111級', author: '王學長', title: '大三暑期金控分行實習開箱：課本上的貨幣銀行學全派上用場', highlight: '提前體驗理財顧問與數位金融作業流程。', equip: '職場即戰力' }
     ];
+function fetchVillageStoriesFromSheet() {
+      if (!VILLAGE_SHEET_ID || VILLAGE_SHEET_ID.includes('貼上你的')) return;
+      const cbName = '__villageGviz_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); }, 6000);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cbName] = function (resp) {
+        cleanup();
+        const rows = (resp && resp.table && Array.isArray(resp.table.rows)) ? resp.table.rows : [];
+        const approvedStories = [];
+        rows.forEach(r => {
+          const c = r.c || [];
+          const getVal = (idx) => String((c[idx] && (c[idx].f || c[idx].v)) || '').trim();
+          // 欄位順序對應表單 8 題 + 第 9 欄(索引8)「是否上架」
+          const cohort = getVal(1) || '在校生';
+          const author = getVal(3) || '學長姐';
+          const tag = getVal(4) || '技能樹養成';
+          const title = getVal(5);
+          const highlight = getVal(6);
+          const equip = getVal(7) || '經濟實戰力';
+          const approved = getVal(8);
 
+          if (title && highlight && (approved === '是' || approved.toUpperCase() === 'Y' || approved === '1')) {
+            approvedStories.push({ tag, cohort, author, title, highlight, equip, fromSheet: true });
+          }
+        });
+
+        if (approvedStories.length > 0) {
+          // 移除舊的動態項目後，將最新審核通過的投稿排在最前面
+          for (let i = VILLAGE_STORIES.length - 1; i >= 0; i--) {
+            if (VILLAGE_STORIES[i].fromSheet) VILLAGE_STORIES.splice(i, 1);
+          }
+          VILLAGE_STORIES.unshift(...approvedStories.reverse());
+          if (state.selectedIslandId === 'village') {
+            openIslandDrawer('village');
+          }
+        }
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${VILLAGE_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(VILLAGE_SHEET_TAB)}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+      script.onerror = cleanup;
+      document.head.appendChild(script);
+    }
+    
     const STUDY_NOTES_LIBRARY = [];
     const PRACTICE_TEAMS = [];
 
