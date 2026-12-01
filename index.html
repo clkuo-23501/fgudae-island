@@ -2405,7 +2405,7 @@
               </div>
             </div>
 
-            ${isStudent ? `
+           ${isStudent ? `
               <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2 relative">
                 <div class="text-xs font-black text-slate-800">➕ 發起新共學讀書會（練功登記）</div>
                 <div class="grid grid-cols-2 gap-2">
@@ -2414,11 +2414,17 @@
                   <input id="new-team-name" type="text" value="${escapeHtml(getCurrentStudentIdentity().name)}" placeholder="姓名（如：王小明）"
                     class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 </div>
-                <div>
+                <div class="grid grid-cols-3 gap-2">
                   <button type="button" onclick="toggleCalendarPopover()"
-                    class="w-full text-left px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50/40 text-xs font-bold text-slate-700 transition">
-                    📅 ${state.selectedExamDate ? `${state.selectedExamDate} 應試梯次` : '點選日曆選擇目標考試梯次'}
+                    class="col-span-2 text-left px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50/40 text-xs font-bold text-slate-700 truncate transition">
+                    📅 ${state.selectedExamDate ? `${state.selectedExamDate} 應試梯次` : '點選日曆選擇考試梯次'}
                   </button>
+                  <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50">
+                    <span class="text-[11px] font-bold text-slate-500 flex-shrink-0">上限</span>
+                    <input id="new-team-max" type="number" min="2" max="20" value="5"
+                      class="w-full text-center text-xs font-black text-slate-800 bg-transparent focus:outline-none" />
+                    <span class="text-[11px] font-bold text-slate-500 flex-shrink-0">人</span>
+                  </div>
                 </div>
                 ${state.calendarOpen ? renderCalendarPopover() : ''}
                 <input id="new-team-loc" type="text" placeholder="共學時間地點（例：圖書館 3F・每週二 18:30）"
@@ -2441,6 +2447,8 @@
                 const isOwner = isStudent && tm.leaderId && tm.leaderId.toUpperCase() === state.studentFullId.toUpperCase();
                 const isEditing = isOwner && state.editingTeamId === tm.id;
                 const isConfirmDel = isOwner && state.confirmDeleteTeamId === tm.id;
+                const maxCount = Math.max(2, Number(tm.max) || 5);
+const isFull = tm.members.length >= maxCount;
                 const leaderIdLabel = tm.leaderId ? (isStudent ? tm.leaderId : `末三碼 ${tm.leaderId.slice(-3)}`) : '未填學號';
                 return `
                   <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2">
@@ -2478,21 +2486,39 @@
                     ` : ''}
 
                     ${isEditing ? `
-                      <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-                        <div class="text-[11px] font-black text-slate-800">✏️ 修改共學讀書會內容</div>
-                        <select id="edit-team-cert-${tm.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
-                          ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${tm.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-                        </select>
-                        <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
-                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-                        <input id="edit-team-loc-${tm.id}" type="text" value="${escapeHtml(tm.location)}" placeholder="共學時間地點"
-                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-                        <div class="flex gap-2">
-                          <button type="button" onclick="cancelEditPracticeTeam()" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-600">取消</button>
-                          <button type="button" onclick="saveEditPracticeTeam('${tm.id}')" class="flex-1 py-1.5 rounded-lg bg-[#b5653b] text-white text-xs font-black">儲存修改</button>
-                        </div>
-                      </div>
-                    ` : ''}
+  <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+    <div class="text-[11px] font-black text-slate-800">✏️ 修改共學讀書會內容</div>
+    <select id="edit-team-cert-${tm.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+      ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${tm.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+    </select>
+    <div class="grid grid-cols-3 gap-1.5">
+      <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
+        class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+      <div class="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white">
+        <span class="text-[10px] font-bold text-slate-500">上限</span>
+        <input id="edit-team-max-${tm.id}" type="number" min="${Math.max(2, tm.members.length)}" max="20" value="${maxCount}"
+          class="w-full text-center text-xs font-black text-slate-800 focus:outline-none" />
+        <span class="text-[10px] font-bold text-slate-500">人</span>
+      </div>
+    </div>
+    <input id="edit-team-loc-${tm.id}" type="text" value="${escapeHtml(tm.location)}" placeholder="共學時間地點"
+      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+    <div class="flex gap-2">
+      <button type="button" onclick="cancelEditPracticeTeam()" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-600">取消</button>
+      <button type="button" onclick="saveEditPracticeTeam('${tm.id}')" class="flex-1 py-1.5 rounded-lg bg-[#b5653b] text-white text-xs font-black">儲存修改</button>
+    </div>
+  </div>
+` : ''}
+
+<button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined && !isFull ? '' : 'disabled'}
+  class="w-full py-2 rounded-xl text-xs font-black transition ${
+    !isStudent ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+    : tm.joined ? 'bg-emerald-100 text-emerald-800'
+    : isFull ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+    : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'
+  }">
+  ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : isFull ? '🚫 已額滿' : '+1 加入共學練功'}
+</button>
 
                     ${expanded ? `
                       <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 border border-slate-200/80">
@@ -2762,10 +2788,13 @@
       const newCert = document.getElementById(`edit-team-cert-${id}`)?.value || tm.cert;
       const newDate = (document.getElementById(`edit-team-date-${id}`)?.value || '').trim();
       const newLoc = (document.getElementById(`edit-team-loc-${id}`)?.value || '').trim();
+      const rawMax = parseInt(document.getElementById(`edit-team-max-${id}`)?.value || String(tm.max || 5), 10);
+      const newMax = Math.min(20, Math.max(Math.max(2, tm.members.length), isNaN(rawMax) ? 5 : rawMax));
       if (!newDate || !newLoc) return;
       tm.cert = newCert;
       tm.examDate = newDate;
       tm.location = newLoc;
+      tm.max = newMax;
       state.editingTeamId = null;
       const actor = getCurrentStudentIdentity();
       syncCampRecordToSheet({
@@ -2777,7 +2806,8 @@
         cert: tm.cert,
         examDate: tm.examDate,
         location: tm.location,
-        role: '團長'
+        role: '團長',
+        maxMembers: tm.max
       });
     };
     window.askDeletePracticeTeam = (id) => { state.confirmDeleteTeamId = id; state.editingTeamId = null; openIslandDrawer('camp'); };
@@ -2804,11 +2834,13 @@
     window.setPeaksCohort = (g) => { state.peaksCohort = g; openIslandDrawer('peaks'); };
     window.setOfferFilter = (f) => { state.offerFilter = f; openIslandDrawer('workplace'); };
 
-    window.createNewPracticeTeam = () => {
+   window.createNewPracticeTeam = () => {
       if (state.role !== 'student') return;
       const sidInput = (document.getElementById('new-team-sid')?.value || state.studentFullId || '').trim().toUpperCase();
       const nameInput = (document.getElementById('new-team-name')?.value || '').trim();
       const loc = document.getElementById('new-team-loc').value.trim();
+      const rawMax = parseInt(document.getElementById('new-team-max')?.value || '5', 10);
+      const maxMembers = Math.min(20, Math.max(2, isNaN(rawMax) ? 5 : rawMax));
       if (!state.selectedExamDate || !loc) return;
       if (nameInput) {
         state.studentCustomName = nameInput;
@@ -2826,7 +2858,7 @@
       PRACTICE_TEAMS.unshift({
         id: newId, cert: state.selectedCert, examDate: examLabel,
         leader: leaderName, leaderId: sidInput || state.studentFullId, grade: leaderGrade,
-        location: loc, max: 5, joined: true,
+        location: loc, max: maxMembers, joined: true,
         members: [{ name: leaderName, studentId: sidInput || state.studentFullId, grade: leaderGrade, role: '團長', note: '歡迎一起組隊練功！' }]
       });
       state.expandedTeamIds[newId] = true;
@@ -2841,14 +2873,16 @@
         cert: state.selectedCert,
         examDate: examLabel,
         location: loc,
-        role: '團長'
+        role: '團長',
+        maxMembers: maxMembers
       });
     };
 
-    window.joinPracticeTeam = (id) => {
+ window.joinPracticeTeam = (id) => {
       if (state.role !== 'student') return;
       const tm = PRACTICE_TEAMS.find(t => t.id === id);
-      if (!tm || tm.joined) return;
+      const maxCount = Math.max(2, Number(tm?.max) || 5);
+      if (!tm || tm.joined || tm.members.length >= maxCount) return;
       const actor = getCurrentStudentIdentity();
       tm.joined = true;
       tm.members.push({ name: actor.name, studentId: actor.studentId, grade: actor.grade, role: '成員', note: '+1 一起衝刺考照！' });
@@ -2862,7 +2896,8 @@
         cert: tm.cert,
         examDate: tm.examDate,
         location: tm.location,
-        role: '成員'
+        role: '成員',
+        maxMembers: maxCount
       });
     };
 
