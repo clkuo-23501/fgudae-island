@@ -2278,12 +2278,27 @@ function fetchVillageStoriesFromSheet() {
             偷看學長姐面試與學習心得 ➔ 直達冒險新手村
           </button>
         `;
+      } 
       } else if (islandId === 'village') {
         const tags = ['全部', '跨海遠征記', '技能樹養成', '公會大冒險', '前哨戰紀錄'];
         const list = state.villageFilter === '全部' ? VILLAGE_STORIES : VILLAGE_STORIES.filter(s => s.tag === state.villageFilter);
+        const isStudent = state.role === 'student';
         body.innerHTML = `
-          <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed">
-            歡迎來到<strong>【冒險新手村】</strong>！瀏覽學長姐走過的海外交換、專題學習、系上活動與職場體驗故事。
+          <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed space-y-2.5">
+            <div>
+              歡迎來到<strong>【冒險新手村】</strong>！瀏覽學長姐走過的海外交換、專題學習、系上活動與職場體驗故事。
+            </div>
+            ${isStudent ? `
+              <a href="${escapeHtml(VILLAGE_FORM_URL)}" target="_blank" rel="noopener noreferrer"
+                class="w-full py-2 px-3.5 rounded-xl bg-white hover:bg-emerald-50 border border-[#3d7a47]/40 text-[#285932] font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                <span>✍️ 學長姐經驗投稿分享（開啟 Google 表單）↗</span>
+              </a>
+            ` : `
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#dceee0] text-[11px] text-[#285932]">
+                <span>🎓 應用經濟系在校生可投稿你的大學冒險故事</span>
+                <button type="button" onclick="openRoleModal('student')" class="font-black underline flex-shrink-0">驗證學號投稿</button>
+              </div>
+            `}
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${tags.map(t => `
@@ -2297,12 +2312,12 @@ function fetchVillageStoriesFromSheet() {
             ${list.map(st => `
               <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1.5">
                 <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-bold text-[#3d7a47]">#${st.tag}</span>
-                  <span class="text-slate-400 font-bold">${st.cohort}・${st.author}</span>
+                  <span class="font-bold text-[#3d7a47]">#${escapeHtml(st.tag)}</span>
+                  <span class="text-slate-400 font-bold">${escapeHtml(st.cohort)}・${escapeHtml(st.author)}</span>
                 </div>
-                <h4 class="font-black text-sm text-slate-800">${st.title}</h4>
-                <p class="text-xs text-slate-600">${st.highlight}</p>
-                <div class="pt-1 text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${st.equip}</div>
+                <h4 class="font-black text-sm text-slate-800">${escapeHtml(st.title)}</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.highlight)}</p>
+                <div class="pt-1 text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${escapeHtml(st.equip)}</div>
               </div>
             `).join('')}
           </div>
@@ -2311,7 +2326,7 @@ function fetchVillageStoriesFromSheet() {
             🌀 心動了嗎？查看加入方式與簡章・成為島員 ➔
           </button>
         `;
-      } else if (islandId === 'camp') {
+      else if (islandId === 'camp') {
         const isStudent = state.role === 'student';
         const activeStudents = getActiveStudentsList();
         const certOptions = getAvailableCertOptions();
