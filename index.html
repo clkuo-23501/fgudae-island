@@ -873,17 +873,27 @@
     }
 
     function findStudentById(rawId) {
-      const clean = String(rawId || '').trim().toUpperCase();
-      if (!clean) return null;
-      const pool = Array.isArray(liveSheetStudents) && liveSheetStudents.length > 0 ? liveSheetStudents : SHEET_STUDENTS;
-      const matched = pool.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
-      if (matched) return matched;
-      const gradeMatch = clean.match(/^(\d{3})/);
-      if (gradeMatch) {
-        return { studentId: clean, grade: `${gradeMatch[1]}級`, name: '' };
-      }
-      return null;
-    }
+  const clean = String(rawId || '').trim().toUpperCase();
+  if (!clean) return null;
+
+  // 1. 先從「已考取證照名單」比對
+  const pool = Array.isArray(liveSheetStudents) && liveSheetStudents.length > 0 ? liveSheetStudents : SHEET_STUDENTS;
+  const matched = pool.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
+  if (matched) return matched;
+
+  // 2. 若還沒考過證照，再從「學生名冊」比對
+  if (Array.isArray(liveSheetRoster) && liveSheetRoster.length > 0) {
+    const rosterMatched = liveSheetRoster.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
+    if (rosterMatched) return rosterMatched;
+  }
+
+  // 3. 若名冊內也查無此人，依學號前 3 碼推算年級
+  const gradeMatch = clean.match(/^(\d{3})/);
+  if (gradeMatch) {
+    return { studentId: clean, grade: `${gradeMatch[1]}級`, name: '' };
+  }
+  return null;
+}
 
     function getCurrentStudentIdentity() {
       const sid = String(state.studentFullId || '').trim().toUpperCase();
