@@ -755,8 +755,26 @@
       { icon: '🚀', title: '就業對接優勢：金融專業證照輔導、多元職場體驗、財經實務講座', detail: '結合證照衝刺班、企業實習見習與業界專家講座，畢業即具備強大職場競爭力。' }
     ];
 
-    const VILLAGE_STORIES = [
-      ];
+     // 四位學長姐的專屬詳細分享網址對照表
+    const VILLAGE_DETAIL_LINKS = {
+      '何依庭': 'https://economy.fgu.edu.tw/zh_tw/newstudent/sharing/workplaceexperience',
+      '陳銘浩': 'https://economy.fgu.edu.tw/zh_tw/newstudent/%E7%B3%BB%E6%89%80%E5%88%86%E4%BA%AB/certificationexpert',
+      '黃聿廷': 'https://economy.fgu.edu.tw/zh_tw/newstudent/%E7%B3%BB%E6%89%80%E5%88%86%E4%BA%AB/club',
+      '薛祺': 'https://economy.fgu.edu.tw/zh_tw/newstudent/%E7%B3%BB%E6%89%80%E5%88%86%E4%BA%AB/internationalperspective'
+    };
+
+    function resolveVillageDetailUrl(author, customUrl) {
+      const cleanCustom = String(customUrl || '').trim();
+      if (/^https?:\/\//i.test(cleanCustom)) return cleanCustom;
+      const cleanAuthor = String(author || '').trim();
+      if (VILLAGE_DETAIL_LINKS[cleanAuthor]) return VILLAGE_DETAIL_LINKS[cleanAuthor];
+      for (const [key, url] of Object.entries(VILLAGE_DETAIL_LINKS)) {
+        if (cleanAuthor.includes(key)) return url;
+      }
+      return '';
+    }
+    
+    const VILLAGE_STORIES = [ ];
 
     function fetchVillageStoriesFromSheet() {
       if (!VILLAGE_SHEET_ID || VILLAGE_SHEET_ID.includes('貼上你的')) return;
@@ -783,9 +801,11 @@
           const equip = getVal(7) || '經濟實戰力';
           const photoUrl = getVal(8);
           const approved = getVal(9);
-
+          const customDetailUrl = getVal(10);
+          const detailUrl = resolveVillageDetailUrl(author, customDetailUrl);
+          
           if (title && highlight && (approved === '是' || approved.toUpperCase() === 'Y' || approved === '1')) {
-            approvedStories.push({ tag, cohort, author, title, highlight, equip, fromSheet: true });
+            approvedStories.push({ tag, cohort, author, title, highlight, equip, photoUrl, detailUrl, fromSheet: true });
           }
         });
 
@@ -2308,18 +2328,30 @@
             `).join('')}
           </div>
           <div class="space-y-3">
-            ${list.map(st => `
-              <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1.5">
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-bold text-[#3d7a47]">#${escapeHtml(st.tag)}</span>
-                  <span class="text-slate-400 font-bold">${escapeHtml(st.cohort)}・${escapeHtml(st.author)}</span>
-                </div>
-                <h4 class="font-black text-sm text-slate-800">${escapeHtml(st.title)}</h4>
-                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.highlight)}</p>
-                <div class="pt-1 text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${escapeHtml(st.equip)}</div>
-              </div>
-            `).join('')}
-          </div>
+  ${list.map(st => {
+    const linkUrl = st.detailUrl || resolveVillageDetailUrl(st.author, '');
+    return `
+      <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-[#3d7a47]">#${escapeHtml(st.tag)}</span>
+          <span class="text-slate-400 font-bold">${escapeHtml(st.cohort)}・${escapeHtml(st.author)}</span>
+        </div>
+        <h4 class="font-black text-sm text-slate-800">${escapeHtml(st.title)}</h4>
+        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.highlight)}</p>
+        <div class="pt-1 flex flex-col items-start gap-2">
+          <span class="text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${escapeHtml(st.equip)}</span>
+          ${linkUrl ? `
+            <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#eff7f1] hover:bg-[#dceee0] border border-[#3d7a47]/30 text-[#285932] text-[11px] font-black transition">
+              <span>閱讀完整分享</span>
+              <span>↗</span>
+            </a>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('')}
+</div>
           <button type="button" onclick="focusOnIsland('portal')"
             class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] hover:opacity-95 text-white text-xs font-black shadow-sm transition">
             🌀 心動了嗎？查看加入方式與簡章・成為島員 ➔
