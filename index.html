@@ -654,6 +654,9 @@
           : (data && Array.isArray(data.students) ? data.students : null);
 
         if (rawList) {
+          if (Array.isArray(data?.roster)) {
+    liveSheetRoster = data.roster;
+  }
           const headersSet = new Set(Array.isArray(data?.certHeaders) ? data.certHeaders : []);
           liveSheetStudents = rawList
             .map(st => {
