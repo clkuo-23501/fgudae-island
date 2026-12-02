@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 
   <style>
-- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -310,7 +310,7 @@
 
   <script>
     /* =========================================================================
-1. 系統設定與資料常數
+       1. 系統設定與資料常數
        ========================================================================= */
     const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_fpRDsoZsrCRSIo-Vou9EzJF6Kn9SlmmpfPoXK1vNkI/edit?gid=1096108733#gid=1096108733';
     const PEAKS_STANDALONE_URL = 'https://clkuo-23501.github.io/economics-cert/';
@@ -566,6 +566,8 @@
         const cert = String(r[5] || '').trim();
         const examDate = String(r[6] || '').trim();
         const location = String(r[7] || '').trim();
+        const parsedMax = parseInt(String(r[9] || '').trim(), 10);
+        const maxVal = (!isNaN(parsedMax) && parsedMax >= 2) ? parsedMax : 5;
         if (!cert) return;
         const key = `${cert}||${examDate}||${location}`;
         if (actionLabel.includes('刪除')) {
@@ -574,7 +576,7 @@
           if (pos !== -1) teamsOrder.splice(pos, 1);
         } else if (actionLabel.includes('加入')) {
           if (!teamsMap[key]) {
-            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5, members: [] };
+            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: maxVal, members: [] };
             teamsOrder.push(key);
           }
           if (!teamsMap[key].members.some(m => (studentId && m.studentId === studentId) || m.name === name)) {
@@ -583,7 +585,7 @@
         } else {
           if (!teamsMap[key]) {
             teamsMap[key] = {
-              id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5,
+              id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: maxVal,
               members: [{ name, studentId, grade, role: '團長', note: '歡迎一起組隊練功！' }]
             };
             teamsOrder.push(key);
@@ -591,6 +593,7 @@
             teamsMap[key].cert = cert;
             teamsMap[key].examDate = examDate;
             teamsMap[key].location = location;
+            if (!isNaN(parsedMax) && parsedMax >= 2) teamsMap[key].max = parsedMax;
           }
         }
       });
@@ -815,7 +818,7 @@
     ];
 
     /* =========================================================================
-2. 應用程式狀態與工具函式
+       2. 應用程式狀態與工具函式
        ========================================================================= */
     const state = {
       role: 'visitor',
@@ -888,7 +891,7 @@
     }
 
     /* =========================================================================
-3. 即時線上人數計算（基底 11 人 + 當前活躍連線人數）
+       3. 即時線上人數計算（基底 11 人 + 當前活躍連線人數）
        ========================================================================= */
     function initOnlineCounter() {
       const ONLINE_KEY = 'fgu_econ_online_peers_v1';
@@ -931,7 +934,7 @@
     }
 
     /* =========================================================================
-4. Three.js 3D 宜蘭山海、龜山島、藍鵲、五座大小錯落島嶼與環狀吊橋
+       4. Three.js 3D 宜蘭山海、龜山島、藍鵲、五座大小錯落島嶼與環狀吊橋
        ========================================================================= */
     let scene, camera, renderer, controls;
     let sunLight, ambientLight, waterMesh, waterBasePos, smokeParticles = [], clouds = [], magpies = [], bridges = [], students = [], shoreWaves = [], rainSystem;
@@ -2114,7 +2117,7 @@
     }
 
     /* =========================================================================
-5. 導覽列、名牌與抽屜互動
+       5. 導覽列、名牌與抽屜互動
        ========================================================================= */
     function renderLabelsAndNav() {
       const layer = document.getElementById('labels-layer');
@@ -2414,11 +2417,17 @@
                   <input id="new-team-name" type="text" value="${escapeHtml(getCurrentStudentIdentity().name)}" placeholder="姓名（如：王小明）"
                     class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 </div>
-                <div>
+                <div class="grid grid-cols-3 gap-2">
                   <button type="button" onclick="toggleCalendarPopover()"
-                    class="w-full text-left px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50/40 text-xs font-bold text-slate-700 transition">
-                    📅 ${state.selectedExamDate ? `${state.selectedExamDate} 應試梯次` : '點選日曆選擇目標考試梯次'}
+                    class="col-span-2 text-left px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50/40 text-xs font-bold text-slate-700 truncate transition">
+                    📅 ${state.selectedExamDate ? `${state.selectedExamDate} 應試梯次` : '點選日曆選擇考試梯次'}
                   </button>
+                  <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50">
+                    <span class="text-[11px] font-bold text-slate-500 flex-shrink-0">上限</span>
+                    <input id="new-team-max" type="number" min="2" max="20" value="5"
+                      class="w-full text-center text-xs font-black text-slate-800 bg-transparent focus:outline-none" />
+                    <span class="text-[11px] font-bold text-slate-500 flex-shrink-0">人</span>
+                  </div>
                 </div>
                 ${state.calendarOpen ? renderCalendarPopover() : ''}
                 <input id="new-team-loc" type="text" placeholder="共學時間地點（例：圖書館 3F・每週二 18:30）"
@@ -2441,6 +2450,8 @@
                 const isOwner = isStudent && tm.leaderId && tm.leaderId.toUpperCase() === state.studentFullId.toUpperCase();
                 const isEditing = isOwner && state.editingTeamId === tm.id;
                 const isConfirmDel = isOwner && state.confirmDeleteTeamId === tm.id;
+                const maxCount = Math.max(2, Number(tm.max) || 5);
+                const isFull = tm.members.length >= maxCount;
                 const leaderIdLabel = tm.leaderId ? (isStudent ? tm.leaderId : `末三碼 ${tm.leaderId.slice(-3)}`) : '未填學號';
                 return `
                   <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2">
@@ -2458,7 +2469,7 @@
                               🗑️ 刪除
                             </button>
                           ` : ''}
-                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${tm.members.length}/${tm.max} 人</span>
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isFull ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${tm.members.length}/${maxCount} 人${isFull ? '・額滿' : ''}</span>
                         </div>
                       </div>
                       <div class="text-[11px] font-bold text-[#b5653b]">📅 ${escapeHtml(tm.examDate)}</div>
@@ -2483,8 +2494,16 @@
                         <select id="edit-team-cert-${tm.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
                           ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${tm.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                         </select>
-                        <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
-                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                        <div class="grid grid-cols-3 gap-1.5">
+                          <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
+                            class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                          <div class="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white">
+                            <span class="text-[10px] font-bold text-slate-500">上限</span>
+                            <input id="edit-team-max-${tm.id}" type="number" min="${Math.max(2, tm.members.length)}" max="20" value="${maxCount}"
+                              class="w-full text-center text-xs font-black text-slate-800 focus:outline-none" />
+                            <span class="text-[10px] font-bold text-slate-500">人</span>
+                          </div>
+                        </div>
                         <input id="edit-team-loc-${tm.id}" type="text" value="${escapeHtml(tm.location)}" placeholder="共學時間地點"
                           class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
                         <div class="flex gap-2">
@@ -2512,13 +2531,14 @@
                       </div>
                     ` : ''}
 
-                    <button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined ? '' : 'disabled'}
+                    <button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined && !isFull ? '' : 'disabled'}
                       class="w-full py-2 rounded-xl text-xs font-black transition ${
                         !isStudent ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                         : tm.joined ? 'bg-emerald-100 text-emerald-800'
+                        : isFull ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                         : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'
                       }">
-                      ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : '+1 加入共學練功'}
+                      ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : isFull ? '🚫 已額滿' : '+1 加入共學練功'}
                     </button>
                   </div>
                 `;
@@ -2715,7 +2735,7 @@
     }
 
     /* =========================================================================
-6. 互動事件與日曆選擇器
+       6. 互動事件與日曆選擇器
        ========================================================================= */
     function renderCalendarPopover() {
       const y = state.calendarMonth.getFullYear();
@@ -2762,10 +2782,13 @@
       const newCert = document.getElementById(`edit-team-cert-${id}`)?.value || tm.cert;
       const newDate = (document.getElementById(`edit-team-date-${id}`)?.value || '').trim();
       const newLoc = (document.getElementById(`edit-team-loc-${id}`)?.value || '').trim();
+      const rawMax = parseInt(document.getElementById(`edit-team-max-${id}`)?.value || String(tm.max || 5), 10);
+      const newMax = Math.min(20, Math.max(Math.max(2, tm.members.length), isNaN(rawMax) ? 5 : rawMax));
       if (!newDate || !newLoc) return;
       tm.cert = newCert;
       tm.examDate = newDate;
       tm.location = newLoc;
+      tm.max = newMax;
       state.editingTeamId = null;
       const actor = getCurrentStudentIdentity();
       syncCampRecordToSheet({
@@ -2777,7 +2800,8 @@
         cert: tm.cert,
         examDate: tm.examDate,
         location: tm.location,
-        role: '團長'
+        role: '團長',
+        maxMembers: tm.max
       });
     };
     window.askDeletePracticeTeam = (id) => { state.confirmDeleteTeamId = id; state.editingTeamId = null; openIslandDrawer('camp'); };
@@ -2809,6 +2833,8 @@
       const sidInput = (document.getElementById('new-team-sid')?.value || state.studentFullId || '').trim().toUpperCase();
       const nameInput = (document.getElementById('new-team-name')?.value || '').trim();
       const loc = document.getElementById('new-team-loc').value.trim();
+      const rawMax = parseInt(document.getElementById('new-team-max')?.value || '5', 10);
+      const maxMembers = Math.min(20, Math.max(2, isNaN(rawMax) ? 5 : rawMax));
       if (!state.selectedExamDate || !loc) return;
       if (nameInput) {
         state.studentCustomName = nameInput;
@@ -2826,7 +2852,7 @@
       PRACTICE_TEAMS.unshift({
         id: newId, cert: state.selectedCert, examDate: examLabel,
         leader: leaderName, leaderId: sidInput || state.studentFullId, grade: leaderGrade,
-        location: loc, max: 5, joined: true,
+        location: loc, max: maxMembers, joined: true,
         members: [{ name: leaderName, studentId: sidInput || state.studentFullId, grade: leaderGrade, role: '團長', note: '歡迎一起組隊練功！' }]
       });
       state.expandedTeamIds[newId] = true;
@@ -2841,14 +2867,16 @@
         cert: state.selectedCert,
         examDate: examLabel,
         location: loc,
-        role: '團長'
+        role: '團長',
+        maxMembers: maxMembers
       });
     };
 
     window.joinPracticeTeam = (id) => {
       if (state.role !== 'student') return;
       const tm = PRACTICE_TEAMS.find(t => t.id === id);
-      if (!tm || tm.joined) return;
+      const maxCount = Math.max(2, Number(tm?.max) || 5);
+      if (!tm || tm.joined || tm.members.length >= maxCount) return;
       const actor = getCurrentStudentIdentity();
       tm.joined = true;
       tm.members.push({ name: actor.name, studentId: actor.studentId, grade: actor.grade, role: '成員', note: '+1 一起衝刺考照！' });
@@ -2862,7 +2890,8 @@
         cert: tm.cert,
         examDate: tm.examDate,
         location: tm.location,
-        role: '成員'
+        role: '成員',
+        maxMembers: maxCount
       });
     };
 
@@ -2941,7 +2970,7 @@
     };
 
     /* =========================================================================
-7. 身分切換彈窗與啟動流程
+       7. 身分切換彈窗與啟動流程
        ========================================================================= */
     let modalRoleChoice = 'visitor';
 
