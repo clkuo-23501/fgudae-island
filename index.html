@@ -785,7 +785,8 @@
           const title = getVal(5);
           const highlight = getVal(6);
           const equip = getVal(7) || '經濟實戰力';
-          const approved = getVal(8);
+          const photoUrl = getVal(8);
+          const approved = getVal(9);
 
           if (title && highlight && (approved === '是' || approved.toUpperCase() === 'Y' || approved === '1')) {
             approvedStories.push({ tag, cohort, author, title, highlight, equip, fromSheet: true });
