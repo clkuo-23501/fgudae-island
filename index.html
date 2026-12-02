@@ -515,10 +515,12 @@
             });
           }) : [];
           const joinedByMe = !!(state.studentFullId && membersList.some(m => String(m.studentId || '').toUpperCase() === state.studentFullId.toUpperCase()));
+          const parsedMax = parseInt(String(t.max || '').trim(), 10);
           mergedTeams.push(Object.assign({}, t, {
             leaderId: resolvedLeaderId,
             leader: resolvedLeaderName,
             grade: resolvedGrade,
+            max: (!isNaN(parsedMax) && parsedMax >= 2) ? parsedMax : 5,
             members: membersList,
             joined: joinedByMe
           }));
@@ -566,6 +568,8 @@
         const cert = String(r[5] || '').trim();
         const examDate = String(r[6] || '').trim();
         const location = String(r[7] || '').trim();
+        const parsedMax = parseInt(String(r[9] || '').trim(), 10);
+        const maxVal = (!isNaN(parsedMax) && parsedMax >= 2) ? parsedMax : 5;
         if (!cert) return;
         const key = `${cert}||${examDate}||${location}`;
         if (actionLabel.includes('刪除')) {
@@ -574,8 +578,10 @@
           if (pos !== -1) teamsOrder.splice(pos, 1);
         } else if (actionLabel.includes('加入')) {
           if (!teamsMap[key]) {
-            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5, members: [] };
+            teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: maxVal, members: [] };
             teamsOrder.push(key);
+          } else if (!isNaN(parsedMax) && parsedMax >= 2) {
+            teamsMap[key].max = parsedMax;
           }
           if (!teamsMap[key].members.some(m => (studentId && m.studentId === studentId) || m.name === name)) {
             teamsMap[key].members.push({ name, studentId, grade, role: '成員', note: '+1 一起衝刺考照！' });
@@ -583,7 +589,7 @@
         } else {
           if (!teamsMap[key]) {
             teamsMap[key] = {
-              id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: 5,
+              id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: maxVal,
               members: [{ name, studentId, grade, role: '團長', note: '歡迎一起組隊練功！' }]
             };
             teamsOrder.push(key);
@@ -591,6 +597,9 @@
             teamsMap[key].cert = cert;
             teamsMap[key].examDate = examDate;
             teamsMap[key].location = location;
+            if (!isNaN(parsedMax) && parsedMax >= 2) {
+              teamsMap[key].max = parsedMax;
+            }
           }
         }
       });
@@ -2405,7 +2414,7 @@
               </div>
             </div>
 
-           ${isStudent ? `
+            ${isStudent ? `
               <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2 relative">
                 <div class="text-xs font-black text-slate-800">➕ 發起新共學讀書會（練功登記）</div>
                 <div class="grid grid-cols-2 gap-2">
@@ -2448,7 +2457,7 @@
                 const isEditing = isOwner && state.editingTeamId === tm.id;
                 const isConfirmDel = isOwner && state.confirmDeleteTeamId === tm.id;
                 const maxCount = Math.max(2, Number(tm.max) || 5);
-const isFull = tm.members.length >= maxCount;
+                const isFull = tm.members.length >= maxCount;
                 const leaderIdLabel = tm.leaderId ? (isStudent ? tm.leaderId : `末三碼 ${tm.leaderId.slice(-3)}`) : '未填學號';
                 return `
                   <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2">
@@ -2466,7 +2475,7 @@ const isFull = tm.members.length >= maxCount;
                               🗑️ 刪除
                             </button>
                           ` : ''}
-                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${tm.members.length}/${tm.max} 人</span>
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isFull ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${tm.members.length}/${maxCount} 人</span>
                         </div>
                       </div>
                       <div class="text-[11px] font-bold text-[#b5653b]">📅 ${escapeHtml(tm.examDate)}</div>
@@ -2486,39 +2495,29 @@ const isFull = tm.members.length >= maxCount;
                     ` : ''}
 
                     ${isEditing ? `
-  <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-    <div class="text-[11px] font-black text-slate-800">✏️ 修改共學讀書會內容</div>
-    <select id="edit-team-cert-${tm.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
-      ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${tm.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-    </select>
-    <div class="grid grid-cols-3 gap-1.5">
-      <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
-        class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-      <div class="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white">
-        <span class="text-[10px] font-bold text-slate-500">上限</span>
-        <input id="edit-team-max-${tm.id}" type="number" min="${Math.max(2, tm.members.length)}" max="20" value="${maxCount}"
-          class="w-full text-center text-xs font-black text-slate-800 focus:outline-none" />
-        <span class="text-[10px] font-bold text-slate-500">人</span>
-      </div>
-    </div>
-    <input id="edit-team-loc-${tm.id}" type="text" value="${escapeHtml(tm.location)}" placeholder="共學時間地點"
-      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-    <div class="flex gap-2">
-      <button type="button" onclick="cancelEditPracticeTeam()" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-600">取消</button>
-      <button type="button" onclick="saveEditPracticeTeam('${tm.id}')" class="flex-1 py-1.5 rounded-lg bg-[#b5653b] text-white text-xs font-black">儲存修改</button>
-    </div>
-  </div>
-` : ''}
-
-<button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined && !isFull ? '' : 'disabled'}
-  class="w-full py-2 rounded-xl text-xs font-black transition ${
-    !isStudent ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-    : tm.joined ? 'bg-emerald-100 text-emerald-800'
-    : isFull ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-    : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'
-  }">
-  ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : isFull ? '🚫 已額滿' : '+1 加入共學練功'}
-</button>
+                      <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                        <div class="text-[11px] font-black text-slate-800">✏️ 修改共學讀書會內容</div>
+                        <select id="edit-team-cert-${tm.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                          ${certOptions.map(c => `<option value="${escapeHtml(c.name)}" ${tm.cert === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                        </select>
+                        <div class="grid grid-cols-3 gap-1.5">
+                          <input id="edit-team-date-${tm.id}" type="text" value="${escapeHtml(tm.examDate)}" placeholder="目標考試梯次"
+                            class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                          <div class="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 bg-white">
+                            <span class="text-[10px] font-bold text-slate-500">上限</span>
+                            <input id="edit-team-max-${tm.id}" type="number" min="${Math.max(2, tm.members.length)}" max="20" value="${maxCount}"
+                              class="w-full text-center text-xs font-black text-slate-800 focus:outline-none" />
+                            <span class="text-[10px] font-bold text-slate-500">人</span>
+                          </div>
+                        </div>
+                        <input id="edit-team-loc-${tm.id}" type="text" value="${escapeHtml(tm.location)}" placeholder="共學時間地點"
+                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                        <div class="flex gap-2">
+                          <button type="button" onclick="cancelEditPracticeTeam()" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-600">取消</button>
+                          <button type="button" onclick="saveEditPracticeTeam('${tm.id}')" class="flex-1 py-1.5 rounded-lg bg-[#b5653b] text-white text-xs font-black">儲存修改</button>
+                        </div>
+                      </div>
+                    ` : ''}
 
                     ${expanded ? `
                       <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 border border-slate-200/80">
@@ -2538,13 +2537,14 @@ const isFull = tm.members.length >= maxCount;
                       </div>
                     ` : ''}
 
-                    <button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined ? '' : 'disabled'}
+                    <button type="button" onclick="joinPracticeTeam('${tm.id}')" ${isStudent && !tm.joined && !isFull ? '' : 'disabled'}
                       class="w-full py-2 rounded-xl text-xs font-black transition ${
                         !isStudent ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                         : tm.joined ? 'bg-emerald-100 text-emerald-800'
+                        : isFull ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                         : 'bg-[#2b5b78] hover:bg-[#20465c] text-white'
                       }">
-                      ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : '+1 加入共學練功'}
+                      ${!isStudent ? '🔒 在校生驗證學號後可報名 +1' : tm.joined ? '✅ 已加入共學' : isFull ? '🚫 已額滿' : '+1 加入共學練功'}
                     </button>
                   </div>
                 `;
@@ -2828,13 +2828,14 @@ const isFull = tm.members.length >= maxCount;
         cert: removed.cert,
         examDate: removed.examDate,
         location: removed.location,
-        role: '團長'
+        role: '團長',
+        maxMembers: removed.max || 5
       });
     };
     window.setPeaksCohort = (g) => { state.peaksCohort = g; openIslandDrawer('peaks'); };
     window.setOfferFilter = (f) => { state.offerFilter = f; openIslandDrawer('workplace'); };
 
-   window.createNewPracticeTeam = () => {
+    window.createNewPracticeTeam = () => {
       if (state.role !== 'student') return;
       const sidInput = (document.getElementById('new-team-sid')?.value || state.studentFullId || '').trim().toUpperCase();
       const nameInput = (document.getElementById('new-team-name')?.value || '').trim();
@@ -2878,7 +2879,7 @@ const isFull = tm.members.length >= maxCount;
       });
     };
 
- window.joinPracticeTeam = (id) => {
+    window.joinPracticeTeam = (id) => {
       if (state.role !== 'student') return;
       const tm = PRACTICE_TEAMS.find(t => t.id === id);
       const maxCount = Math.max(2, Number(tm?.max) || 5);
@@ -2998,196 +2999,4 @@ const isFull = tm.members.length >= maxCount;
     }
 
     function updateRoleModalUI() {
-      const vBtn = document.getElementById('choice-visitor');
-      const hBtn = document.getElementById('choice-highschool');
-      const sBtn = document.getElementById('choice-student');
-      const hsSec = document.getElementById('highschool-section');
-      const idSec = document.getElementById('student-id-section');
-      if (!vBtn || !hBtn || !sBtn) return;
-
-      const baseUnselected = 'text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white transition focus:outline-none';
-      vBtn.className = modalRoleChoice === 'visitor'
-        ? 'text-left p-3.5 rounded-2xl border-2 border-[#3d7a47] bg-[#eff7f1] transition focus:outline-none'
-        : baseUnselected + ' hover:border-[#3d7a47]';
-      hBtn.className = modalRoleChoice === 'highschool'
-        ? 'text-left p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-50 transition focus:outline-none'
-        : baseUnselected + ' hover:border-amber-500';
-      sBtn.className = modalRoleChoice === 'student'
-        ? 'text-left p-3.5 rounded-2xl border-2 border-[#2b7a9b] bg-[#e4f0f7] transition focus:outline-none'
-        : baseUnselected + ' hover:border-[#2b7a9b]';
-
-      hsSec?.classList.toggle('hidden', modalRoleChoice !== 'highschool');
-      idSec?.classList.toggle('hidden', modalRoleChoice !== 'student');
-      document.getElementById('hs-form-error')?.classList.add('hidden');
-      document.getElementById('student-id-error')?.classList.add('hidden');
-    }
-
-    function updateHudRoleBadge() {
-      const dot = document.getElementById('role-dot');
-      const txt = document.getElementById('role-badge-text');
-      if (!dot || !txt) return;
-      if (state.role === 'student') {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#2b7a9b]';
-        const actor = getCurrentStudentIdentity();
-        txt.textContent = `${actor.grade} ${actor.name} (${state.studentLast3})`;
-      } else if (state.role === 'highschool') {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
-        txt.textContent = state.hsProfile
-          ? `高中考生・${state.hsProfile.school} ${state.hsProfile.name}`
-          : '高中考生模式';
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#3d7a47]';
-        txt.textContent = '訪客模式';
-      }
-    }
-
-    function syncSessionFromStorage() {
-      try {
-        const raw = sessionStorage.getItem(SESSION_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.role === 'student' && parsed.last3) {
-            state.role = 'student';
-            state.studentLast3 = parsed.last3;
-            state.studentFullId = parsed.fullId || '';
-            state.studentCustomName = parsed.customName || '';
-            const matched = state.studentFullId ? findStudentById(state.studentFullId) : null;
-            if (matched && matched.name) {
-              state.studentProfile = { grade: inferGradeFromId(state.studentFullId, matched.grade), name: matched.name };
-            } else if (parsed.displayName) {
-              state.studentProfile = { grade: inferGradeFromId(state.studentFullId, parsed.grade), name: parsed.displayName };
-            }
-            document.getElementById('role-modal')?.classList.add('hidden');
-          } else if (parsed && parsed.role === 'highschool' && parsed.hsProfile) {
-            state.role = 'highschool';
-            state.hsProfile = parsed.hsProfile;
-            document.getElementById('role-modal')?.classList.add('hidden');
-          }
-        }
-      } catch (e) {}
-    }
-
-    function bindRoleModalEvents() {
-      const vBtn = document.getElementById('choice-visitor');
-      const hBtn = document.getElementById('choice-highschool');
-      const sBtn = document.getElementById('choice-student');
-      const switchBtn = document.getElementById('btn-switch-role');
-      const closeDrawerBtn = document.getElementById('btn-close-drawer');
-      const confirmBtn = document.getElementById('btn-confirm-role');
-
-      if (vBtn) vBtn.onclick = () => { modalRoleChoice = 'visitor'; updateRoleModalUI(); };
-      if (hBtn) hBtn.onclick = () => { modalRoleChoice = 'highschool'; updateRoleModalUI(); };
-      if (sBtn) sBtn.onclick = () => { modalRoleChoice = 'student'; updateRoleModalUI(); };
-      if (switchBtn) switchBtn.onclick = () => openRoleModal(state.role);
-      if (closeDrawerBtn) closeDrawerBtn.onclick = closeIslandDrawer;
-
-      if (confirmBtn) {
-        confirmBtn.onclick = () => {
-          if (modalRoleChoice === 'student') {
-            const raw = (document.getElementById('student-id-input')?.value || '').trim();
-            if (!/^[A-Za-z0-9]{7,10}$/.test(raw)) {
-              document.getElementById('student-id-error')?.classList.remove('hidden');
-              return;
-            }
-            document.getElementById('student-id-error')?.classList.add('hidden');
-            state.role = 'student';
-            state.hsProfile = null;
-            state.studentFullId = raw.toUpperCase();
-            state.studentLast3 = state.studentFullId.slice(-3);
-            const matched = findStudentById(state.studentFullId);
-            state.studentProfile = matched && matched.name
-              ? { grade: inferGradeFromId(state.studentFullId, matched.grade), name: matched.name }
-              : { grade: inferGradeFromId(state.studentFullId), name: '' };
-            try {
-              sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-                role: 'student',
-                last3: state.studentLast3,
-                grade: state.studentProfile.grade,
-                displayName: state.studentProfile.name,
-                customName: state.studentCustomName,
-                fullId: state.studentFullId
-              }));
-            } catch (e) {}
-          } else if (modalRoleChoice === 'highschool') {
-            const school = (document.getElementById('hs-school-input')?.value || '').trim();
-            const name = (document.getElementById('hs-name-input')?.value || '').trim();
-            const returning = findReturningHighSchoolLead(school, name);
-            const grade = (document.getElementById('hs-grade-input')?.value || (returning && returning.grade) || '高三').trim();
-            const contact = (document.getElementById('hs-contact-input')?.value || (returning && returning.contact) || '').trim();
-
-            if (!school || !name || (!returning && (!grade || !contact))) {
-              document.getElementById('hs-form-error')?.classList.remove('hidden');
-              return;
-            }
-            document.getElementById('hs-form-error')?.classList.add('hidden');
-            state.role = 'highschool';
-            state.hsProfile = { school, name, grade, contact };
-            state.studentFullId = '';
-            state.studentLast3 = '';
-            state.studentProfile = null;
-            try {
-              sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-                role: 'highschool',
-                hsProfile: state.hsProfile
-              }));
-            } catch (e) {}
-            syncHighSchoolLeadToSheet(state.hsProfile);
-          } else {
-            state.role = 'visitor';
-            state.hsProfile = null;
-            state.studentFullId = '';
-            state.studentLast3 = '';
-            state.studentCustomName = '';
-            state.studentProfile = null;
-            try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-          }
-          try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
-          document.getElementById('role-modal')?.classList.add('hidden');
-          updateHudRoleBadge();
-          renderLabelsAndNav();
-          if (state.role === 'visitor' || state.role === 'highschool') {
-            startVisitorBoatVoyage();
-          } else if (state.selectedIslandId) {
-            openIslandDrawer(state.selectedIslandId);
-          }
-        };
-      }
-    }
-
-    function bootApp() {
-      bindRoleModalEvents();
-      syncSessionFromStorage();
-      fetchHighSchoolLeadsFromSheet();
-      fetchVillageStoriesFromSheet();
-
-      try {
-        initThreeScene();
-        requestAnimationFrame(animate);
-      } catch (err) {
-        console.warn('3D 場景初始化略過或重試：', err);
-      }
-
-      renderLabelsAndNav();
-      updateHudRoleBadge();
-      initOnlineCounter();
-      fetchLiveSheetMentors();
-      fetchLiveCampData(true);
-
-      window.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && state.selectedIslandId) closeIslandDrawer();
-      });
-
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        state.reduceMotion = true;
-        document.body.classList.add('reduce-motion');
-      }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bootApp);
-    } else {
-      bootApp();
-    }
-  </script>
-</body>
-</html>
+      const vBtn = document.getElementBy
