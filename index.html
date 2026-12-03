@@ -794,7 +794,7 @@
           const getVal = (idx) => String((c[idx] && (c[idx].f || c[idx].v)) || '').trim();
           const cohort = getVal(1) || '在校生';
           const author = getVal(3) || '學長姐';
-          const tag = getVal(4) || '技能樹養成';
+          const tag = getVal(4).replace(/^#+/, '').trim() || '技能樹養成';
           const title = getVal(5);
           const highlight = getVal(6);
           const equip = getVal(7) || '經濟實戰力';
