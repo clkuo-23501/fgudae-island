@@ -2304,7 +2304,7 @@
         `;
       } else if (islandId === 'village') {
         const tags = ['全部', '跨海遠征記', '技能樹養成', '公會大冒險', '前哨戰紀錄'];
-        const list = state.villageFilter === '全部' ? VILLAGE_STORIES : VILLAGE_STORIES.filter(s => s.tag === state.villageFilter);
+        const list = state.villageFilter === '全部' ? VILLAGE_STORIES : VILLAGE_STORIES.filter(s => String(s.tag || '').includes(state.villageFilter));
         const isStudent = state.role === 'student';
         body.innerHTML = `
           <div class="bg-[#eff7f1] border border-[#dceee0] rounded-2xl p-4 text-xs text-slate-700 leading-relaxed space-y-2.5">
