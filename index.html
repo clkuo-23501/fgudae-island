@@ -3188,6 +3188,43 @@ async function syncLoginLogToSheet(payload) {
           }
           try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
           document.getElementById('role-modal')?.classList.add('hidden');
+          try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
+          document.getElementById('role-modal')?.classList.add('hidden');
+
+          // ▼ 直接貼在這裡（第 3190 行下面、updateHudRoleBadge() 上面）
+          loggedIslandVisits.clear();
+          if (state.role === 'student') {
+            const actor = getCurrentStudentIdentity();
+            syncLoginLogToSheet({
+              role: '在校生',
+              grade: actor.grade || '',
+              idOrSchool: state.studentFullId || '',
+              name: actor.name || '',
+              extra: state.studentLast3 ? `末三碼 ${state.studentLast3}` : '',
+              actionNote: '學號驗證登島'
+            });
+          } else if (state.role === 'highschool' && state.hsProfile) {
+            syncLoginLogToSheet({
+              role: '高中考生',
+              grade: state.hsProfile.grade || '',
+              idOrSchool: state.hsProfile.school || '',
+              name: state.hsProfile.name || '',
+              extra: state.hsProfile.contact || '',
+              actionNote: '考生登記登島（6000禮包）'
+            });
+          } else {
+            syncLoginLogToSheet({
+              role: '訪客',
+              grade: '—',
+              idOrSchool: '—',
+              name: '訪客',
+              extra: '—',
+              actionNote: '訪客模式登島'
+            });
+          }
+
+          updateHudRoleBadge();
+          renderLabelsAndNav();
           updateHudRoleBadge();
           renderLabelsAndNav();
           if (state.role === 'visitor' || state.role === 'highschool') {
