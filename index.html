@@ -428,7 +428,25 @@
         });
       } catch (e) {}
     }
-
+async function syncLoginLogToSheet(payload) {
+      const targetUrl = getAppsScriptUrl();
+      if (!targetUrl || !targetUrl.trim()) return;
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const deviceLabel = isMobile ? '手機' : '電腦';
+      try {
+        await fetch(targetUrl.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({
+            source: 'fgu_island_login_log',
+            sheetTab: '登島登入紀錄',
+            device: deviceLabel
+          }, payload))
+        });
+      } catch (e) {}
+    }
     function getAppsScriptUrl() {
       try {
         const custom = localStorage.getItem(APPS_SCRIPT_URL_KEY);
