@@ -2216,6 +2216,14 @@ async function syncLoginLogToSheet(payload) {
     function focusOnIsland(islandId) {
       const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
       if (!cfg) return;
+      function focusOnIsland(islandId) {
+      const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
+      if (!cfg) return;
+      logIslandVisitEvent(cfg); // ◄ 加在這裡（第 2218 行下方）
+      if (cfg.directUrl) {
+        window.location.href = cfg.directUrl;
+        return;
+      }
       if (cfg.directUrl) {
         window.location.href = cfg.directUrl;
         return;
