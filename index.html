@@ -286,11 +286,11 @@
       <!-- 在校生學號輸入區 -->
       <div id="student-id-section" class="hidden mb-4 bg-[#f2f6f9] p-4 rounded-2xl border border-[#d6e4ed]">
         <label for="student-id-input" class="block text-xs font-bold text-slate-700 mb-1.5">
-          請輸入學號（如11200101或 7～10 碼英數字）
+          請輸入學號（如 11200101 或 7～10 碼英數字）
         </label>
         <input id="student-id-input" type="text" maxlength="10" autocomplete="off" placeholder="例如：112100101"
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#2b7a9b]" />
-       
+
         <p id="student-id-error" class="hidden text-xs font-bold text-rose-600 mt-1.5">
           ⚠️ 請輸入 7 到 10 碼英數字學號。
         </p>
@@ -326,6 +326,7 @@
     const APPS_SCRIPT_URL_KEY = 'fgu_econ_apps_script_url_v1';
 
     let knownHighSchoolLeads = [];
+    const loggedIslandVisits = new Set();
 
     function loadCachedHighSchoolLeads() {
       try {
@@ -428,13 +429,14 @@
         });
       } catch (e) {}
     }
-async function syncLoginLogToSheet(payload) {
-      const targetUrl = getAppsScriptUrl();
-      if (!targetUrl || !targetUrl.trim()) return;
+
+    async function syncLoginLogToSheet(payload) {
+      const targetUrl = (HS_APPS_SCRIPT_URL && HS_APPS_SCRIPT_URL.trim()) || getAppsScriptUrl();
+      if (!targetUrl) return;
       const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
       const deviceLabel = isMobile ? '手機' : '電腦';
       try {
-        await fetch(targetUrl.trim(), {
+        await fetch(targetUrl, {
           method: 'POST',
           mode: 'no-cors',
           keepalive: true,
@@ -447,6 +449,44 @@ async function syncLoginLogToSheet(payload) {
         });
       } catch (e) {}
     }
+
+    function logIslandVisitEvent(islandCfg) {
+      if (!islandCfg || !islandCfg.id) return;
+      const visitKey = `${state.role}_${state.studentFullId || (state.hsProfile && state.hsProfile.name) || 'visitor'}_${islandCfg.id}`;
+      if (loggedIslandVisits.has(visitKey)) return;
+      loggedIslandVisits.add(visitKey);
+
+      if (state.role === 'student') {
+        const actor = getCurrentStudentIdentity();
+        syncLoginLogToSheet({
+          role: '在校生',
+          grade: actor.grade || '',
+          idOrSchool: state.studentFullId || '',
+          name: actor.name || '',
+          extra: state.studentLast3 ? `末三碼 ${state.studentLast3}` : '',
+          actionNote: `探索島嶼：${islandCfg.name}`
+        });
+      } else if (state.role === 'highschool' && state.hsProfile) {
+        syncLoginLogToSheet({
+          role: '高中考生',
+          grade: state.hsProfile.grade || '',
+          idOrSchool: state.hsProfile.school || '',
+          name: state.hsProfile.name || '',
+          extra: state.hsProfile.contact || '',
+          actionNote: `探索島嶼：${islandCfg.name}`
+        });
+      } else {
+        syncLoginLogToSheet({
+          role: '訪客',
+          grade: '—',
+          idOrSchool: '—',
+          name: '訪客',
+          extra: '—',
+          actionNote: `探索島嶼：${islandCfg.name}`
+        });
+      }
+    }
+
     function getAppsScriptUrl() {
       try {
         const custom = localStorage.getItem(APPS_SCRIPT_URL_KEY);
@@ -528,10 +568,12 @@ async function syncLoginLogToSheet(payload) {
             });
           }) : [];
           const joinedByMe = !!(state.studentFullId && membersList.some(m => String(m.studentId || '').toUpperCase() === state.studentFullId.toUpperCase()));
+          const parsedMax = parseInt(String(t.max || '').trim(), 10);
           mergedTeams.push(Object.assign({}, t, {
             leaderId: resolvedLeaderId,
             leader: resolvedLeaderName,
             grade: resolvedGrade,
+            max: (!isNaN(parsedMax) && parsedMax >= 2) ? parsedMax : 5,
             members: membersList,
             joined: joinedByMe
           }));
@@ -591,6 +633,8 @@ async function syncLoginLogToSheet(payload) {
           if (!teamsMap[key]) {
             teamsMap[key] = { id: 'gviz_tm_' + idx, cert, examDate, leader: name, leaderId: studentId, grade, location, max: maxVal, members: [] };
             teamsOrder.push(key);
+          } else if (!isNaN(parsedMax) && parsedMax >= 2) {
+            teamsMap[key].max = parsedMax;
           }
           if (!teamsMap[key].members.some(m => (studentId && m.studentId === studentId) || m.name === name)) {
             teamsMap[key].members.push({ name, studentId, grade, role: '成員', note: '+1 一起衝刺考照！' });
@@ -674,8 +718,8 @@ async function syncLoginLogToSheet(payload) {
 
         if (rawList) {
           if (Array.isArray(data?.roster)) {
-    liveSheetRoster = data.roster;
-  }
+            liveSheetRoster = data.roster;
+          }
           const headersSet = new Set(Array.isArray(data?.certHeaders) ? data.certHeaders : []);
           liveSheetStudents = rawList
             .map(st => {
@@ -772,7 +816,7 @@ async function syncLoginLogToSheet(payload) {
       { icon: '🚀', title: '就業對接優勢：金融專業證照輔導、多元職場體驗、財經實務講座', detail: '結合證照衝刺班、企業實習見習與業界專家講座，畢業即具備強大職場競爭力。' }
     ];
 
-     // 四位學長姐的專屬詳細分享網址對照表
+    // 四位學長姐的專屬詳細分享網址對照表
     const VILLAGE_DETAIL_LINKS = {
       '何依庭': 'https://economy.fgu.edu.tw/zh_tw/newstudent/sharing/workplaceexperience',
       '陳銘浩': 'https://economy.fgu.edu.tw/zh_tw/newstudent/%E7%B3%BB%E6%89%80%E5%88%86%E4%BA%AB/certificationexpert',
@@ -790,8 +834,8 @@ async function syncLoginLogToSheet(payload) {
       }
       return '';
     }
-    
-    const VILLAGE_STORIES = [ ];
+
+    const VILLAGE_STORIES = [];
 
     function fetchVillageStoriesFromSheet() {
       if (!VILLAGE_SHEET_ID || VILLAGE_SHEET_ID.includes('貼上你的')) return;
@@ -820,7 +864,7 @@ async function syncLoginLogToSheet(payload) {
           const approved = getVal(9);
           const customDetailUrl = getVal(10);
           const detailUrl = resolveVillageDetailUrl(author, customDetailUrl);
-          
+
           if (title && highlight && (approved === '是' || approved.toUpperCase() === 'Y' || approved === '1')) {
             approvedStories.push({ tag, cohort, author, title, highlight, equip, photoUrl, detailUrl, fromSheet: true });
           }
@@ -895,27 +939,27 @@ async function syncLoginLogToSheet(payload) {
     }
 
     function findStudentById(rawId) {
-  const clean = String(rawId || '').trim().toUpperCase();
-  if (!clean) return null;
+      const clean = String(rawId || '').trim().toUpperCase();
+      if (!clean) return null;
 
-  // 1. 先從「已考取證照名單」比對
-  const pool = Array.isArray(liveSheetStudents) && liveSheetStudents.length > 0 ? liveSheetStudents : SHEET_STUDENTS;
-  const matched = pool.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
-  if (matched) return matched;
+      // 1. 先從「已考取證照名單」比對
+      const pool = Array.isArray(liveSheetStudents) && liveSheetStudents.length > 0 ? liveSheetStudents : SHEET_STUDENTS;
+      const matched = pool.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
+      if (matched) return matched;
 
-  // 2. 若還沒考過證照，再從「學生名冊」比對
-  if (Array.isArray(liveSheetRoster) && liveSheetRoster.length > 0) {
-    const rosterMatched = liveSheetRoster.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
-    if (rosterMatched) return rosterMatched;
-  }
+      // 2. 若還沒考過證照，再從「學生名冊」比對
+      if (Array.isArray(liveSheetRoster) && liveSheetRoster.length > 0) {
+        const rosterMatched = liveSheetRoster.find(s => String(s.studentId || '').trim().toUpperCase() === clean);
+        if (rosterMatched) return rosterMatched;
+      }
 
-  // 3. 若名冊內也查無此人，依學號前 3 碼推算年級
-  const gradeMatch = clean.match(/^(\d{3})/);
-  if (gradeMatch) {
-    return { studentId: clean, grade: `${gradeMatch[1]}級`, name: '' };
-  }
-  return null;
-}
+      // 3. 若名冊內也查無此人，依學號前 3 碼推算年級
+      const gradeMatch = clean.match(/^(\d{3})/);
+      if (gradeMatch) {
+        return { studentId: clean, grade: `${gradeMatch[1]}級`, name: '' };
+      }
+      return null;
+    }
 
     function getCurrentStudentIdentity() {
       const sid = String(state.studentFullId || '').trim().toUpperCase();
@@ -925,9 +969,6 @@ async function syncLoginLogToSheet(payload) {
       const grade = inferGradeFromId(sid, (matched && matched.grade) || (state.studentProfile && state.studentProfile.grade));
       return { studentId: sid, name, grade };
     }
-
-    
-    
 
     /* =========================================================================
        3. 即時線上人數計算（基底 11 人 + 當前活躍連線人數）
@@ -2216,14 +2257,7 @@ async function syncLoginLogToSheet(payload) {
     function focusOnIsland(islandId) {
       const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
       if (!cfg) return;
-      function focusOnIsland(islandId) {
-      const cfg = ISLAND_CONFIGS.find(i => i.id === islandId);
-      if (!cfg) return;
-      logIslandVisitEvent(cfg); // ◄ 加在這裡（第 2218 行下方）
-      if (cfg.directUrl) {
-        window.location.href = cfg.directUrl;
-        return;
-      }
+      logIslandVisitEvent(cfg);
       if (cfg.directUrl) {
         window.location.href = cfg.directUrl;
         return;
@@ -2358,30 +2392,34 @@ async function syncLoginLogToSheet(payload) {
             `).join('')}
           </div>
           <div class="space-y-3">
-  ${list.map(st => {
-    const linkUrl = st.detailUrl || resolveVillageDetailUrl(st.author, '');
-    return `
-      <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="font-bold text-[#3d7a47]">#${escapeHtml(st.tag)}</span>
-          <span class="text-slate-400 font-bold">${escapeHtml(st.cohort)}・${escapeHtml(st.author)}</span>
-        </div>
-        <h4 class="font-black text-sm text-slate-800">${escapeHtml(st.title)}</h4>
-        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.highlight)}</p>
-        <div class="pt-1 flex flex-col items-start gap-2">
-          <span class="text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${escapeHtml(st.equip)}</span>
-          ${linkUrl ? `
-            <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#eff7f1] hover:bg-[#dceee0] border border-[#3d7a47]/30 text-[#285932] text-[11px] font-black transition">
-              <span>閱讀完整分享</span>
-              <span>↗</span>
-            </a>
-          ` : ''}
-        </div>
-      </div>
-    `;
-  }).join('')}
-</div>
+            ${list.length === 0 ? `
+              <div class="text-xs text-slate-400 text-center py-6 bg-white rounded-2xl border border-slate-200">
+                目前此分類尚無公開分享，歡迎點選其他標籤瀏覽！
+              </div>
+            ` : list.map(st => {
+              const linkUrl = st.detailUrl || resolveVillageDetailUrl(st.author, '');
+              return `
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-[#3d7a47]">#${escapeHtml(st.tag)}</span>
+                    <span class="text-slate-400 font-bold">${escapeHtml(st.cohort)}・${escapeHtml(st.author)}</span>
+                  </div>
+                  <h4 class="font-black text-sm text-slate-800">${escapeHtml(st.title)}</h4>
+                  <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.highlight)}</p>
+                  <div class="pt-1 flex flex-col items-start gap-2">
+                    <span class="text-[11px] font-bold text-[#2b7a9b]">✨ 獲得裝備：${escapeHtml(st.equip)}</span>
+                    ${linkUrl ? `
+                      <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#eff7f1] hover:bg-[#dceee0] border border-[#3d7a47]/30 text-[#285932] text-[11px] font-black transition">
+                        <span>閱讀完整分享</span>
+                        <span>↗</span>
+                      </a>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
           <button type="button" onclick="focusOnIsland('portal')"
             class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#2b7a9b] to-[#3d7a47] hover:opacity-95 text-white text-xs font-black shadow-sm transition">
             🌀 心動了嗎？查看加入方式與簡章・成為島員 ➔
@@ -2881,7 +2919,8 @@ async function syncLoginLogToSheet(payload) {
         cert: removed.cert,
         examDate: removed.examDate,
         location: removed.location,
-        role: '團長'
+        role: '團長',
+        maxMembers: removed.max || 5
       });
     };
     window.setPeaksCohort = (g) => { state.peaksCohort = g; openIslandDrawer('peaks'); };
@@ -3194,12 +3233,10 @@ async function syncLoginLogToSheet(payload) {
             state.studentProfile = null;
             try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
           }
-          try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
-          document.getElementById('role-modal')?.classList.add('hidden');
+
           try { localStorage.setItem(ROLE_STORAGE_KEY, state.role); } catch (e) {}
           document.getElementById('role-modal')?.classList.add('hidden');
 
-          // ▼ 直接貼在這裡（第 3190 行下面、updateHudRoleBadge() 上面）
           loggedIslandVisits.clear();
           if (state.role === 'student') {
             const actor = getCurrentStudentIdentity();
@@ -3231,8 +3268,6 @@ async function syncLoginLogToSheet(payload) {
             });
           }
 
-          updateHudRoleBadge();
-          renderLabelsAndNav();
           updateHudRoleBadge();
           renderLabelsAndNav();
           if (state.role === 'visitor' || state.role === 'highschool') {
